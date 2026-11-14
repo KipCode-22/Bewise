@@ -1,0 +1,61 @@
+import uuid
+from datetime import timedelta
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.clock import utcnow
+from app.core.config import settings
+from app.core.exceptions import AppError
+from app.modules.profiles import repository
+from app.modules.profiles.models import UserProfile
+from app.modules.profiles.schemas import ProfileUpdate
+
+BALANCE_PAIR = "Le solde de départ et sa date doivent être renseignés ensemble."
+BALANCE_IN_FUTURE = "La date du solde de départ ne peut pas être dans le futur."
+
+
+def get_or_create(db: Session, user_id: uuid.UUID) -> UserProfile:
+    """Le profil est créé à la première lecture : aucun impact sur l'inscription."""
+    profile = repository.get_by_user_id(db, user_id)
+    if profile is not None:
+        return profile
+
+    profile = UserProfile(
+        user_id=user_id,
+        currency=settings.default_currency,
+        language=settings.default_language,
+    )
+    db.add(profile)
+    try:
+        db.commit()
+    except IntegrityError:  # deux requêtes simultanées : l'autre a déjà créé le profil
+        db.rollback()
+        existing = repository.get_by_user_id(db, user_id)
+        if existing is None:
+            raise
+        return existing
+    return profile
+
+
+def update_profile(db: Session, user_id: uuid.UUID, payload: ProfileUpdate) -> UserProfile:
+    profile = get_or_create(db, user_id)
+    data = payload.model_dump(exclude_unset=True)  # uniquement les champs réellement envoyés
+
+    for field in ("currency", "language"):
+        if field in data and data[field] is None:
+            raise AppError(422, f"Le champ « {field} » ne peut pas être vide.")
+
+    # On valide l'état FINAL (valeurs envoyées + valeurs existantes) avant de modifier quoi que ce soit.
+    balance = data.get("opening_balance", profile.opening_balance)
+    balance_date = data.get("opening_balance_date", profile.opening_balance_date)
+    if (balance is None) != (balance_date is None):
+        raise AppError(422, BALANCE_PAIR)
+    # Tolérance d'un jour : l'utilisateur est peut-être à l'est de l'UTC.
+    if balance_date is not None and balance_date > utcnow().date() + timedelta(days=1):
+        raise AppError(422, BALANCE_IN_FUTURE)
+
+    for key, value in data.items():
+        setattr(profile, key, value)
+    db.commit()
+    return profile

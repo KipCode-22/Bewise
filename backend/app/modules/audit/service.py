@@ -1,0 +1,42 @@
+"""Écriture dans le journal d'audit.
+
+record() n'appelle PAS commit : l'écriture du journal et l'action auditée sont validées
+ensemble dans la même transaction (les deux réussissent, ou aucune des deux).
+"""
+import uuid
+
+from sqlalchemy.orm import Session
+
+from app.modules.audit.models import AuditLog
+
+USER_REGISTERED = "USER_REGISTERED"
+LOGIN_SUCCESS = "LOGIN_SUCCESS"
+LOGIN_FAILED = "LOGIN_FAILED"
+LOGIN_BLOCKED = "LOGIN_BLOCKED"
+REFRESH_REUSE_DETECTED = "REFRESH_REUSE_DETECTED"
+PASSWORD_RESET_REQUESTED = "PASSWORD_RESET_REQUESTED"
+PASSWORD_RESET_COMPLETED = "PASSWORD_RESET_COMPLETED"
+ADMIN_USER_STATUS_CHANGED = "ADMIN_USER_STATUS_CHANGED"
+ADMIN_ACCOUNT_CREATED = "ADMIN_ACCOUNT_CREATED"
+ADMIN_CATEGORY_CREATED = "ADMIN_CATEGORY_CREATED"
+ADMIN_CATEGORY_UPDATED = "ADMIN_CATEGORY_UPDATED"
+
+
+def record(
+    db: Session,
+    action: str,
+    *,
+    actor_id: uuid.UUID | None = None,
+    target_user_id: uuid.UUID | None = None,
+    details: dict | None = None,
+    ip: str | None = None,
+) -> None:
+    db.add(
+        AuditLog(
+            action=action,
+            actor_id=actor_id,
+            target_user_id=target_user_id,
+            details=details,
+            ip_address=ip,
+        )
+    )

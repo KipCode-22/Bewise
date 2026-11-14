@@ -1,0 +1,134 @@
+from datetime import date, timedelta
+from decimal import Decimal
+
+from sqlalchemy.orm import Session
+
+from app.core.clock import utcnow
+from app.core.exceptions import AppError
+from app.modules.dashboard import calculations, repository
+from app.modules.dashboard.schemas import (
+    BudgetAssumptions,
+    BudgetRead,
+    CategoryShare,
+    Comparison,
+    DailyPoint,
+    DashboardRead,
+    MonthTotals,
+    PeriodRead,
+    PreviousMonth,
+)
+from app.modules.profiles import repository as profiles_repo
+from app.modules.transactions import repository as transactions_repo
+from app.modules.transactions import service as transactions_service
+from app.modules.transactions.models import TransactionType
+from app.modules.users.models import User
+
+INVALID_AS_OF = "La date de référence est invalide."
+INVALID_MONTH = "Ce mois n'est pas encore commencé."
+
+ZERO = Decimal("0")
+
+
+def _label(year: int, month: int) -> str:
+    return f"{year:04d}-{month:02d}"
+
+
+def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None) -> DashboardRead:
+    # Le mobile envoie sa date locale (as_of) : minuit n'arrive pas au même moment pour tout le monde.
+    # On tolère un jour d'écart avec l'heure du serveur, pas davantage.
+    today = utcnow().date()
+    reference = as_of or today
+    if abs((reference - today).days) > 1:
+        raise AppError(422, INVALID_AS_OF)
+
+    year, mon = (reference.year, reference.month) if month is None else (int(month[:4]), int(month[5:7]))
+    if (year, mon) > (reference.year, reference.month):
+        raise AppError(422, INVALID_MONTH)
+
+    date_from, date_to = calculations.month_bounds(year, mon)
+    prev_year, prev_mon = calculations.previous_month(year, mon)
+    prev_from, prev_to = calculations.month_bounds(prev_year, prev_mon)
+
+    balance = transactions_service.balance(db, user)
+    totals = transactions_repo.aggregate(db, user.id, date_from, date_to)
+    previous = transactions_repo.aggregate(db, user.id, prev_from, prev_to)
+
+    categories = [
+        CategoryShare(
+            category_id=row.category_id,
+            code=row.code,
+            name=row.name,
+            is_common=row.is_common,
+            amount=row.amount,
+            share_pct=calculations.share_pct(row.amount, totals.expense),
+        )
+        for row in repository.expense_by_category(db, user.id, date_from, date_to)
+    ]
+
+    # Une ligne par jour (zéro si rien ce jour-là) : le graphique n'a ainsi aucun « trou ».
+    # Pour le mois en cours, on s'arrête à la date de référence (pas de jours futurs).
+    daily: list[DailyPoint] = []
+    last_day = min(date_to, reference)
+    if last_day >= date_from:
+        by_day = repository.daily_totals(db, user.id, date_from, last_day)
+        day = date_from
+        while day <= last_day:
+            daily.append(
+                DailyPoint(
+                    date=day,
+                    income=by_day.get((day, TransactionType.INCOME), ZERO),
+                    expense=by_day.get((day, TransactionType.EXPENSE), ZERO),
+                )
+            )
+            day += timedelta(days=1)
+
+    profile = profiles_repo.get_by_user_id(db, user.id)
+    next_income = profile.next_income_date if profile else None
+    # Charges récurrentes et sommes réservées arrivent aux étapes suivantes : 0 pour l'instant,
+    # et les « hypothèses » ci-dessous le disent clairement à l'utilisateur.
+    budget = calculations.compute_budget(
+        balance=balance.balance,
+        charges_due=ZERO,
+        reserved=ZERO,
+        next_income_date=next_income,
+        as_of=reference,
+    )
+
+    return DashboardRead(
+        currency=balance.currency,
+        period=PeriodRead(month=_label(year, mon), date_from=date_from, date_to=date_to),
+        balance=balance,
+        month=MonthTotals(
+            income_confirmed=totals.income_confirmed,
+            income_expected=totals.income_expected,
+            expense=totals.expense,
+            net=totals.income_confirmed - totals.expense,
+            count=totals.count,
+        ),
+        comparison=Comparison(
+            previous=PreviousMonth(
+                month=_label(prev_year, prev_mon),
+                income_confirmed=previous.income_confirmed,
+                expense=previous.expense,
+            ),
+            expense_change_pct=calculations.change_pct(totals.expense, previous.expense),
+            income_change_pct=calculations.change_pct(totals.income_confirmed, previous.income_confirmed),
+        ),
+        expense_by_category=categories,
+        daily=daily,
+        budget=BudgetRead(
+            status=budget.status,
+            available=budget.available,
+            per_day=budget.per_day,
+            days_left=budget.days_left,
+            next_income_date=next_income,
+            assumptions=BudgetAssumptions(
+                balance=balance.balance,
+                charges_due=ZERO,
+                reserved=ZERO,
+                charges_included=False,
+                reserved_included=False,
+            ),
+        ),
+    )
+

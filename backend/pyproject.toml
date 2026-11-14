@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+# SQLite (utilisée seulement pour les tests) avertit à propos des Decimal ; PostgreSQL les gère nativement.
+filterwarnings = ["ignore:Dialect sqlite:sqlalchemy.exc.SAWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

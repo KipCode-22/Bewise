@@ -1,0 +1,82 @@
+import uuid
+from datetime import date
+from decimal import Decimal
+
+from pydantic import BaseModel
+
+from app.modules.transactions.schemas import BalanceRead
+
+
+class PeriodRead(BaseModel):
+    month: str  # "2026-11"
+    date_from: date
+    date_to: date
+
+
+class MonthTotals(BaseModel):
+    """Activité du mois (opérations confirmées). Le revenu attendu est une prévision, présentée à part."""
+
+    income_confirmed: Decimal
+    income_expected: Decimal
+    expense: Decimal
+    net: Decimal  # revenus confirmés - dépenses
+    count: int
+
+
+class PreviousMonth(BaseModel):
+    month: str
+    income_confirmed: Decimal
+    expense: Decimal
+
+
+class Comparison(BaseModel):
+    previous: PreviousMonth
+    expense_change_pct: float | None  # None si le mois précédent n'a aucune dépense
+    income_change_pct: float | None
+
+
+class CategoryShare(BaseModel):
+    category_id: uuid.UUID | None
+    code: str | None
+    name: str | None
+    is_common: bool
+    amount: Decimal
+    share_pct: float
+
+
+class DailyPoint(BaseModel):
+    date: date
+    income: Decimal
+    expense: Decimal
+
+
+class BudgetAssumptions(BaseModel):
+    """Ce qui a servi au calcul : l'utilisateur peut voir pourquoi on lui recommande ce montant."""
+
+    balance: Decimal
+    charges_due: Decimal
+    reserved: Decimal
+    charges_included: bool  # faux tant que les charges récurrentes ne sont pas gérées
+    reserved_included: bool  # faux tant que les objectifs d'épargne ne sont pas gérés
+
+
+class BudgetRead(BaseModel):
+    """Estimation indicative, distincte des opérations réellement enregistrées."""
+
+    status: str  # OK | EXHAUSTED | NO_DATE | DATE_PASSED
+    available: Decimal
+    per_day: Decimal | None
+    days_left: int | None
+    next_income_date: date | None
+    assumptions: BudgetAssumptions
+
+
+class DashboardRead(BaseModel):
+    currency: str
+    period: PeriodRead
+    balance: BalanceRead
+    month: MonthTotals
+    comparison: Comparison
+    expense_by_category: list[CategoryShare]
+    daily: list[DailyPoint]
+    budget: BudgetRead

@@ -1,0 +1,352 @@
+import 'package:flutter/widgets.dart';
+
+import '../network/api_exception.dart';
+
+/// Textes de l'application en français et en anglais.
+///
+/// Approche volontairement légère (aucune génération de code) pour démarrer.
+/// Si le nombre de textes explose, on migrera vers les fichiers ARB de Flutter (gen-l10n).
+class AppStrings {
+  const AppStrings(this.locale);
+
+  final Locale locale;
+
+  static AppStrings of(BuildContext context) => AppStrings(Localizations.localeOf(context));
+
+  bool get _en => locale.languageCode == 'en';
+  String _t(String fr, String en) => _en ? en : fr;
+
+  // Général
+  String get appName => 'beWise';
+  String get tagline => _t('Votre argent, en toute clarté.', 'Your money, made clear.');
+  String get retry => _t('Réessayer', 'Retry');
+  String get splashError => _t(
+        'Impossible de charger vos données. Vérifiez votre connexion.',
+        "We couldn't load your data. Check your connection.",
+      );
+
+  // Connexion
+  String get loginTitle => _t('Content de vous revoir', 'Good to see you again');
+  String get loginSubtitle => _t('Connectez-vous pour retrouver votre budget.', 'Sign in to pick up where you left off.');
+  String get email => _t('Adresse email', 'Email address');
+  String get password => _t('Mot de passe', 'Password');
+  String get showPassword => _t('Afficher le mot de passe', 'Show password');
+  String get hidePassword => _t('Masquer le mot de passe', 'Hide password');
+  String get forgotPasswordLink => _t('Mot de passe oublié ?', 'Forgot password?');
+  String get signIn => _t('Se connecter', 'Sign in');
+  String get noAccount => _t('Pas encore de compte ?', 'New here?');
+  String get createAccount => _t('Créer un compte', 'Create account');
+
+  // Inscription
+  String get registerTitle => _t('Créez votre espace', 'Create your space');
+  String get registerSubtitle => _t("Moins d'une minute pour démarrer.", 'It takes less than a minute.');
+  String get confirmPassword => _t('Confirmer le mot de passe', 'Confirm password');
+  String get passwordHint => _t('8 caractères minimum', 'At least 8 characters');
+  String get haveAccount => _t('Déjà inscrit ?', 'Already registered?');
+  String get strengthWeak => _t('Faible', 'Weak');
+  String get strengthMedium => _t('Correct', 'Fair');
+  String get strengthStrong => _t('Solide', 'Strong');
+
+  // Mot de passe oublié / réinitialisation
+  String get forgotTitle => _t('Mot de passe oublié', 'Forgot your password?');
+  String get forgotSubtitle => _t(
+        'Indiquez votre email pour recevoir un lien de réinitialisation.',
+        "Enter your email and we'll send you a reset link.",
+      );
+  String get sendLink => _t('Envoyer le lien', 'Send link');
+  String get forgotSentTitle => _t('Demande envoyée', 'Request sent');
+  String get forgotSentBody => _t(
+        "Si un compte existe pour cet email, un message de réinitialisation vous a été envoyé.",
+        'If an account exists for this email, a reset message has been sent.',
+      );
+  String get haveCode => _t("J'ai déjà un code", 'I already have a code');
+  String get backToLogin => _t('Retour à la connexion', 'Back to sign in');
+  String get resetTitle => _t('Nouveau mot de passe', 'New password');
+  String get resetSubtitle => _t(
+        'Collez le code reçu, puis choisissez un nouveau mot de passe.',
+        'Paste the code you received, then choose a new password.',
+      );
+  String get resetCode => _t('Code de réinitialisation', 'Reset code');
+  String get newPassword => _t('Nouveau mot de passe', 'New password');
+  String get resetAction => _t('Mettre à jour le mot de passe', 'Update password');
+  String get resetDoneTitle => _t('Mot de passe mis à jour', 'Password updated');
+  String get resetDoneBody => _t('Vous pouvez maintenant vous connecter.', 'You can now sign in.');
+
+  // Validation des formulaires
+  String get emailRequired => _t('Saisissez votre adresse email', 'Enter your email address');
+  String get emailInvalid => _t('Adresse email invalide', 'Invalid email address');
+  String get passwordRequired => _t('Saisissez votre mot de passe', 'Enter your password');
+  String get passwordTooShort => _t('8 caractères minimum', 'At least 8 characters');
+  String get passwordsDontMatch => _t('Les mots de passe ne correspondent pas', "Passwords don't match");
+  String get fieldRequired => _t('Ce champ est obligatoire', 'This field is required');
+
+  // Erreurs de l'API
+  String get errInvalidCredentials => _t('Email ou mot de passe incorrect.', 'Incorrect email or password.');
+  String get errEmailTaken => _t('Un compte existe déjà avec cet email.', 'An account already exists with this email.');
+  String get errAccountDisabled => _t('Ce compte est désactivé.', 'This account has been disabled.');
+  String get errInvalidReset => _t('Code invalide ou expiré.', 'Invalid or expired code.');
+  String get errInvalidData => _t('Certaines informations sont invalides.', 'Some information is invalid.');
+  String get errNetwork => _t(
+        'Connexion impossible. Vérifiez votre réseau et réessayez.',
+        "Can't connect. Check your network and try again.",
+      );
+  String get errGeneric => _t('Une erreur est survenue. Réessayez.', 'Something went wrong. Please try again.');
+
+  String apiError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    switch (e.statusCode) {
+      case 400:
+        return errInvalidReset;
+      case 401:
+        return errInvalidCredentials;
+      case 403:
+        return errAccountDisabled;
+      case 409:
+        return errEmailTaken;
+      case 422:
+        return errInvalidData;
+      default:
+        return errGeneric;
+    }
+  }
+
+  // Onboarding
+  String stepLabel(int step, int total) => _t('Étape $step sur $total', 'Step $step of $total');
+  String get situationTitle => _t('Quelle est votre situation ?', 'What is your situation?');
+  String get situationSubtitle => _t(
+        'Cela nous aide à adapter les questions sur vos revenus.',
+        'This helps us tailor the questions about your income.',
+      );
+  String get balanceTitle => _t("Combien avez-vous aujourd'hui ?", 'How much do you have today?');
+  String get balanceSubtitle => _t(
+        'Espèces, Mobile Money et banque réunis. Vous pourrez le corriger plus tard.',
+        'Cash, mobile money and bank combined. You can correct it later.',
+      );
+  String get balanceLabel => _t('Solde de départ', 'Starting balance');
+  String get balanceDateLabel => _t('À la date du', 'As of');
+  String get amountInvalid => _t('Montant invalide', 'Invalid amount');
+  String get incomeTitle => _t('Quand attendez-vous votre prochain revenu ?', 'When do you expect your next income?');
+  String get incomeSubtitle => _t(
+        'Facultatif. Cela permet de calculer ce que vous pouvez dépenser par jour.',
+        'Optional. It lets us work out what you can spend per day.',
+      );
+  String get pickDate => _t('Choisir une date', 'Pick a date');
+  String get noIncomeDate => _t('Je ne sais pas / pas de revenu régulier', "I don't know / no regular income");
+  String get next => _t('Continuer', 'Continue');
+  String get back => _t('Retour', 'Back');
+  String get finish => _t('Terminer', 'Finish');
+  String get languageLabel => _t('Langue', 'Language');
+
+  String situationLabel(String code) {
+    switch (code) {
+      case 'STUDENT':
+        return _t('Étudiant(e)', 'Student');
+      case 'EMPLOYEE':
+        return _t('Salarié(e)', 'Employee');
+      case 'ENTREPRENEUR':
+        return _t('Entrepreneur / commerçant(e)', 'Entrepreneur / trader');
+      case 'FREELANCE':
+        return _t('Indépendant(e) / freelance', 'Self-employed / freelance');
+      case 'UNEMPLOYED':
+        return _t('Sans emploi', 'Unemployed');
+      default:
+        return _t('Autre situation', 'Other situation');
+    }
+  }
+
+  // Accueil
+  String hello(String name) => _t('Bonjour $name', 'Hello $name');
+  String get startBalance => _t('Solde de départ', 'Starting balance');
+  String asOf(String date) => _t('au $date', 'as of $date');
+  String nextIncomeIn(int days) {
+    if (days <= 0) return _t("Prochain revenu : aujourd'hui", 'Next income: today');
+    if (days == 1) return _t('Prochain revenu : demain', 'Next income: tomorrow');
+    return _t('Prochain revenu dans $days jours', 'Next income in $days days');
+  }
+
+  String get soonTitle => _t('Bientôt dans beWise', 'Coming soon to beWise');
+  String get soonBody => _t(
+        'Vos revenus, vos dépenses et vos objectifs arriveront dans les prochaines étapes.',
+        'Your income, spending and goals are coming in the next steps.',
+      );
+  String get signOut => _t('Se déconnecter', 'Sign out');
+
+  // ---------------------------------------------------------------- Opérations (étape 3B)
+  String get today => _t("Aujourd'hui", 'Today');
+  String get yesterday => _t('Hier', 'Yesterday');
+  String get add => _t('Ajouter', 'Add');
+  String get addSheetTitle => _t('Que voulez-vous ajouter ?', 'What would you like to add?');
+  String get addExpense => _t('Une dépense', 'An expense');
+  String get addExpenseSubtitle => _t('Ce que vous venez de payer', 'Something you just paid for');
+  String get addIncome => _t('Un revenu', 'Income');
+  String get addIncomeSubtitle => _t("De l'argent reçu ou attendu", 'Money received or expected');
+
+  String get operationsTitle => _t('Opérations', 'Transactions');
+  String operationsCount(int count) => _en
+      ? (count == 1 ? '1 transaction' : '$count transactions')
+      : (count == 1 ? '1 opération' : '$count opérations');
+  String get searchHint => _t('Rechercher une opération', 'Search transactions');
+  String get filterAll => _t('Tout', 'All');
+  String get filterExpenses => _t('Dépenses', 'Expenses');
+  String get filterIncomes => _t('Revenus', 'Income');
+  String get periodAll => _t('Toute la période', 'All time');
+  String get periodMonth => _t('Ce mois-ci', 'This month');
+  String get periodWeek => _t('7 derniers jours', 'Last 7 days');
+  String get periodCustom => _t('Choisir les dates', 'Pick dates');
+  String get categoryFilter => _t('Catégorie', 'Category');
+  String get allCategories => _t('Toutes les catégories', 'All categories');
+  String get clearFilters => _t('Effacer les filtres', 'Clear filters');
+  String get noResultsTitle => _t('Aucun résultat', 'No results');
+  String get noResultsBody => _t("Essayez d'autres mots ou retirez un filtre.", 'Try other words or remove a filter.');
+  String get emptyRecentTitle => _t("Aucune opération pour l'instant", 'No transactions yet');
+  String get emptyRecentBody => _t(
+        'Ajoutez votre première dépense ou votre premier revenu avec le bouton « Ajouter ».',
+        'Add your first expense or income with the “Add” button.',
+      );
+  String get loadError => _t("Impossible de charger les opérations.", "Couldn't load your transactions.");
+  String get categoriesError => _t("Impossible de charger les catégories.", "Couldn't load the categories.");
+  String get expectedBadge => _t('Attendu', 'Expected');
+  String get expenseFallbackTitle => _t('Dépense', 'Expense');
+  String get incomeFallbackTitle => _t('Revenu', 'Income');
+
+  String paymentLabel(String code) {
+    switch (code) {
+      case 'CASH':
+        return _t('Espèces', 'Cash');
+      case 'MOBILE_MONEY':
+        return 'Mobile Money';
+      case 'BANK':
+        return _t('Banque', 'Bank');
+      case 'CARD':
+        return _t('Carte', 'Card');
+      default:
+        return _t('Autre', 'Other');
+    }
+  }
+
+  // Suppression
+  String get delete => _t('Supprimer', 'Delete');
+  String get cancel => _t('Annuler', 'Cancel');
+  String get deleteConfirmTitle => _t('Supprimer cette opération ?', 'Delete this transaction?');
+  String get deleteConfirmBody => _t(
+        'Elle sera retirée de votre historique et votre solde sera recalculé.',
+        'It will be removed from your history and your balance will be recalculated.',
+      );
+  String get deletedMessage => _t('Opération supprimée', 'Transaction deleted');
+
+  String transactionError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    switch (e.statusCode) {
+      case 404:
+        return _t("Cette opération n'existe plus.", 'This transaction no longer exists.');
+      case 422:
+        return errInvalidData;
+      default:
+        return errGeneric;
+    }
+  }
+
+  // Formulaire
+  String get newExpenseTitle => _t('Nouvelle dépense', 'New expense');
+  String get newIncomeTitle => _t('Nouveau revenu', 'New income');
+  String get editExpenseTitle => _t('Modifier la dépense', 'Edit expense');
+  String get editIncomeTitle => _t('Modifier le revenu', 'Edit income');
+  String get amountLabel => _t('Montant', 'Amount');
+  String get amountPositive => _t('Saisissez un montant supérieur à 0', 'Enter an amount above 0');
+  String get categoryLabel => _t('Catégorie', 'Category');
+  String get categoryRequired => _t('Choisissez une catégorie', 'Choose a category');
+  String get noCategory => _t('Sans catégorie', 'No category');
+  String get dateLabel => _t('Date', 'Date');
+  String get descriptionLabel => _t('Description (facultatif)', 'Description (optional)');
+  String get sourceLabel => _t('Source (facultatif)', 'Source (optional)');
+  String get sourceHint => _t('Salaire, client, famille…', 'Salary, client, family…');
+  String get paymentMethodLabel => _t('Moyen de paiement', 'Payment method');
+  String get paymentNone => _t('Non précisé', 'Not specified');
+  String get expectedTitle => _t('Revenu attendu, pas encore reçu', 'Expected income, not received yet');
+  String get expectedSubtitle => _t(
+        "Il ne compte pas dans votre solde tant que vous ne l'avez pas confirmé.",
+        "It isn't counted in your balance until you confirm it.",
+      );
+  String get save => _t('Enregistrer', 'Save');
+  String get savedMessage => _t('Opération enregistrée', 'Transaction saved');
+
+  // Accueil (solde calculé)
+  String get currentBalance => _t('Solde actuel', 'Current balance');
+  String get receivedLabel => _t('Reçu', 'Received');
+  String get spentLabel => _t('Dépensé', 'Spent');
+  String expectedNote(String amount) => _t('+ $amount attendus, non comptés', '+ $amount expected, not counted');
+  String get recentTitle => _t('Dernières opérations', 'Latest transactions');
+  String get seeAll => _t('Tout voir', 'See all');
+
+  // Noms des catégories communes (le serveur fournit un code stable : "food", "salary"...).
+  String categoryName(String? code, String fallback) {
+    final names = _categoryNames[code];
+    if (names == null) return fallback;
+    return _en ? names.$2 : names.$1;
+  }
+
+  static const _categoryNames = <String, (String, String)>{
+    'food': ('Alimentation', 'Food'),
+    'transport': ('Transport', 'Transport'),
+    'housing': ('Logement et loyer', 'Housing and rent'),
+    'utilities': ('Électricité et eau', 'Electricity and water'),
+    'communication': ('Communication', 'Communication'),
+    'health': ('Santé', 'Health'),
+    'education': ('Éducation et scolarité', 'Education and school fees'),
+    'subscriptions': ('Abonnements', 'Subscriptions'),
+    'bills': ('Factures', 'Bills'),
+    'leisure': ('Loisirs', 'Leisure'),
+    'debt_repayment': ('Remboursements', 'Debt repayments'),
+    'other_expense': ('Achats divers', 'Other purchases'),
+    'salary': ('Salaire', 'Salary'),
+    'scholarship': ('Bourse ou allocation', 'Scholarship or allowance'),
+    'family_support': ('Aide familiale', 'Family support'),
+    'business': ('Activité commerciale ou indépendante', 'Business or self-employment'),
+    'side_activity': ('Activité secondaire', 'Side activity'),
+    'other_income': ('Autres revenus', 'Other income'),
+  };
+
+  // ---------------------------------------------------------------- Tableau de bord (étape 4)
+  String get previousMonth => _t('Mois précédent', 'Previous month');
+  String get nextMonth => _t('Mois suivant', 'Next month');
+  String get dashboardError => _t('Impossible de charger le tableau de bord.', "Couldn't load the dashboard.");
+
+  String get budgetTitle => _t('Budget du jour (estimation)', 'Daily budget (estimate)');
+  String get perDayLabel => _t('par jour jusqu\'au prochain revenu', 'per day until your next income');
+  String budgetDays(int days) => _en
+      ? (days == 1 ? '1 day until your next income' : '$days days until your next income')
+      : (days == 1 ? '1 jour avant votre prochain revenu' : '$days jours avant votre prochain revenu');
+  String budgetAvailable(String amount) => _t('Disponible : $amount', 'Available: $amount');
+  String get budgetNote => _t(
+        'Estimation indicative : les charges à venir et les sommes réservées ne sont pas encore prises en compte.',
+        'Indicative estimate: upcoming bills and reserved money are not taken into account yet.',
+      );
+  String get budgetNoDate => _t(
+        'Indiquez la date de votre prochain revenu pour estimer ce que vous pouvez dépenser chaque jour.',
+        'Tell us when your next income arrives to estimate what you can spend each day.',
+      );
+  String get budgetDatePassed => _t(
+        'La date de votre prochain revenu est dépassée. Mettez-la à jour pour recalculer votre budget.',
+        'Your next income date has passed. Update it to recalculate your budget.',
+      );
+  String get budgetExhausted => _t(
+        'Il ne reste plus de budget avant votre prochain revenu.',
+        'There is no budget left before your next income.',
+      );
+  String get setIncomeDate => _t('Choisir la date', 'Pick the date');
+  String get updateIncomeDate => _t('Mettre à jour la date', 'Update the date');
+
+  String get monthResult => _t('Bilan du mois', 'Month result');
+  String get noActivityMonth => _t('Aucune opération ce mois-ci.', 'No transactions this month.');
+  String comparisonLine(String label, String pct, String month) =>
+      _t('$label : $pct par rapport à $month', '$label: $pct compared with $month');
+  String get categoriesTitle => _t("Où va votre argent", 'Where your money goes');
+  String get noExpensesMonth => _t('Aucune dépense ce mois-ci.', 'No spending this month.');
+  String get showAll => _t('Tout afficher', 'Show all');
+  String get showLess => _t('Réduire', 'Show less');
+  String get dailyTitle => _t('Jour après jour', 'Day by day');
+  String get dailyChartLabel => _t(
+        'Graphique des revenus et des dépenses de chaque jour du mois',
+        'Chart of income and spending for each day of the month',
+      );
+}

@@ -1,0 +1,36 @@
+"""Point d'entrée de l'API."""
+from fastapi import APIRouter, FastAPI
+
+from app.core.config import settings
+from app.core.exceptions import register_exception_handlers
+from app.modules.admin.categories_router import router as admin_categories_router
+from app.modules.admin.router import router as admin_router
+from app.modules.auth.router import router as auth_router
+from app.modules.categories.router import router as categories_router
+from app.modules.dashboard.router import router as dashboard_router
+from app.modules.health.router import router as health_router
+from app.modules.profiles.router import router as profiles_router
+from app.modules.transactions.router import router as transactions_router
+from app.modules.users.router import router as users_router
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title=settings.app_name, version=settings.app_version)
+    register_exception_handlers(app)
+
+    app.include_router(health_router)
+
+    api_v1 = APIRouter(prefix="/api/v1")
+    api_v1.include_router(auth_router)
+    api_v1.include_router(users_router)
+    api_v1.include_router(profiles_router)
+    api_v1.include_router(categories_router)
+    api_v1.include_router(transactions_router)
+    api_v1.include_router(dashboard_router)
+    api_v1.include_router(admin_router)
+    api_v1.include_router(admin_categories_router)
+    app.include_router(api_v1)
+    return app
+
+
+app = create_app()
