@@ -44,10 +44,10 @@ class HomeScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
+        tooltip: t.add,
         onPressed: () => showAddTransactionSheet(context),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(t.add),
+        child: const Icon(Icons.add_rounded),
       ),
       body: SafeArea(
         child: Align(
@@ -65,16 +65,13 @@ class HomeScreen extends ConsumerWidget {
                       const BrandMark(size: 40),
                       const SizedBox(width: 10),
                       Wordmark(size: 26, color: scheme.onSurface, accent: scheme.primary),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: t.signOut,
-                        icon: const Icon(Icons.logout_rounded),
-                        onPressed: () => ref.read(authControllerProvider.notifier).logout(),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 28),
-                  if (user != null) Text(t.hello(displayName(user.email)), style: theme.textTheme.headlineSmall),
+                  if (user != null) Text(
+                      t.hello(greetingName(chosenName: profile?.displayName, email: user.email)),
+                      style: theme.textTheme.headlineSmall,
+                    ),
                   const SizedBox(height: 18),
                   if (profile != null) _BalanceCard(profile: profile, balance: balance),
                   const SizedBox(height: 20),
@@ -285,7 +282,7 @@ class _RecentSection extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: Text(t.recentTitle, style: theme.textTheme.titleMedium)),
-            TextButton(onPressed: () => context.push(Routes.transactions), child: Text(t.seeAll)),
+            TextButton(onPressed: () => context.go(Routes.transactions), child: Text(t.seeAll)),
           ],
         ),
         const SizedBox(height: 8),

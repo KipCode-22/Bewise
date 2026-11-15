@@ -42,6 +42,9 @@ def update_profile(db: Session, user_id: uuid.UUID, payload: ProfileUpdate) -> U
     profile = get_or_create(db, user_id)
     data = payload.model_dump(exclude_unset=True)  # uniquement les champs réellement envoyés
 
+    if "display_name" in data:
+        data["display_name"] = data["display_name"] or None  # "" ou null : on efface le nom
+
     for field in ("currency", "language"):
         if field in data and data[field] is None:
             raise AppError(422, f"Le champ « {field} » ne peut pas être vide.")

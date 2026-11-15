@@ -1,4 +1,4 @@
-# Finance App
+# beWise
 
 Application mobile intelligente de gestion des finances personnelles.
 Flutter (mobile) · FastAPI (API) · PostgreSQL (base de données).
@@ -24,3 +24,46 @@ pytest
 ## Mobile
 
 Voir `docs/etape-0.md`.
+
+## Étape 1 : authentification et rôles
+
+```bash
+docker compose up --build -d
+docker compose exec api alembic upgrade head          # crée les tables
+docker compose exec api python -m app.scripts.create_admin   # crée un compte ADMIN
+```
+Testez ensuite l'API sur http://localhost:8000/docs (bouton « Authorize » pour coller l'access token).
+Les tests (`pytest`) utilisent SQLite en mémoire : ils n'ont pas besoin de Docker.
+Explications détaillées : `docs/etape-1.md`.
+
+## Étape 2 : profil, onboarding, catégories
+
+```bash
+docker compose up --build -d
+docker compose exec api alembic upgrade head     # crée user_profiles et categories + catégories communes
+```
+Explications détaillées : `docs/etape-2.md`.
+
+## Étape 2B : interface mobile
+
+Voir `docs/etape-2b.md` (installation des dépendances, réglages Android, direction visuelle, tests).
+
+## Étape 3 : revenus et dépenses
+
+```bash
+docker compose up --build -d
+docker compose exec api alembic upgrade head     # crée la table transactions
+```
+Explications détaillées : `docs/etape-3.md`.
+
+## Étape 3B : interface des revenus et dépenses
+
+Voir `docs/etape-3b.md`. Aucune nouvelle dépendance Flutter : `flutter pub get` suffit.
+
+## Étape 4 : tableau de bord
+
+Voir `docs/etape-4.md`. Aucune nouvelle migration ni dépendance : recopiez `backend/` et `mobile/lib`, `mobile/test`.
+
+## Étape 4B : navigation
+
+Voir `docs/etape-4b.md`. Migration `0004` à appliquer (`docker compose exec api alembic upgrade head`).

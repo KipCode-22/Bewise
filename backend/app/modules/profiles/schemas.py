@@ -1,15 +1,20 @@
 from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.profiles.models import UserSituation
+
+
+# Espaces de début/fin retirés ; 60 caractères au maximum. Une chaîne vide efface le nom (voir le service).
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
 
 
 class ProfileRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    display_name: str | None
     situation: UserSituation | None
     currency: str
     language: str
@@ -26,6 +31,7 @@ class ProfileUpdate(BaseModel):
     # extra="forbid" : tout champ inconnu (ex. "role") est refusé au lieu d'être ignoré.
     model_config = ConfigDict(extra="forbid")
 
+    display_name: DisplayName | None = None
     situation: UserSituation | None = None
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
     language: Literal["fr", "en"] | None = None

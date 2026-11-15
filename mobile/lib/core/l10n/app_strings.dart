@@ -155,7 +155,7 @@ class AppStrings {
   }
 
   // Accueil
-  String hello(String name) => _t('Bonjour $name', 'Hello $name');
+  String hello(String name) => _t('Bonjour, $name', 'Hello, $name');
   String get startBalance => _t('Solde de départ', 'Starting balance');
   String asOf(String date) => _t('au $date', 'as of $date');
   String nextIncomeIn(int days) {
@@ -349,4 +349,99 @@ class AppStrings {
         'Graphique des revenus et des dépenses de chaque jour du mois',
         'Chart of income and spending for each day of the month',
       );
+
+  // ---------------------------------------------------------------- Navigation (étape 4B)
+  String get tabHome => _t('Accueil', 'Home');
+  String get tabTransactions => _t('Transactions', 'Transactions');
+  String get tabBudget => _t('Budget', 'Budget');
+  String get tabMore => _t('Plus', 'More');
+
+  String get profileSettings => _t('Profil et paramètres', 'Profile and settings');
+  String get wallets => _t('Portefeuilles', 'Wallets');
+  String get manageCategories => _t('Catégories', 'Categories');
+  String get recurringCharges => _t('Charges récurrentes', 'Recurring bills');
+  String get savingsGoals => _t("Objectifs d'épargne", 'Savings goals');
+  String get simulator => _t('Simulateur', 'Simulator');
+  String get administration => _t('Administration', 'Administration');
+  String get soonBadge => _t('Bientôt', 'Soon');
+  String get signOutConfirmTitle => _t('Se déconnecter ?', 'Sign out?');
+  String get signOutConfirmBody => _t(
+        'Vous devrez vous reconnecter pour retrouver votre budget.',
+        "You'll need to sign in again to get back to your budget.",
+      );
+
+  String get comingSoonTitle => _t('Bientôt disponible', 'Coming soon');
+  String get walletsSoon => _t(
+        "Pour l'instant, beWise gère un seul portefeuille : tout votre argent est additionné dans votre solde. Plusieurs portefeuilles (espèces, Mobile Money, banque) viendront plus tard.",
+        'For now, beWise manages a single wallet: all your money is added up in your balance. Several wallets (cash, mobile money, bank) will come later.',
+      );
+  String get recurringSoon => _t(
+        'Ajoutez vos charges régulières (loyer, abonnements…) : elles seront retranchées de votre budget du jour.',
+        'Add your regular bills (rent, subscriptions…): they will be deducted from your daily budget.',
+      );
+  String get goalsSoon => _t(
+        "Fixez-vous un objectif d'épargne et suivez votre progression.",
+        'Set a savings goal and follow your progress.',
+      );
+  String get simulatorSoon => _t(
+        'Testez l\'effet d\'un achat sur votre budget avant de le faire.',
+        'Test the effect of a purchase on your budget before making it.',
+      );
+  String get adminSoon => _t(
+        "La gestion des utilisateurs et des catégories communes depuis l'application arrive bientôt.",
+        'Managing users and common categories from the app is coming soon.',
+      );
+
+  // Profil et paramètres
+  String get nameLabel => _t('Nom (facultatif)', 'Name (optional)');
+  String get nameHint => _t('Comment doit-on vous appeler ?', 'What should we call you?');
+  String get accountEmail => _t('Adresse email', 'Email address');
+  String get languageSetting => _t("Langue de l'application", 'App language');
+  String get currencySetting => _t('Devise', 'Currency');
+  String get nextIncomeSetting => _t('Date du prochain revenu', 'Next income date');
+  String get notSet => _t('Non renseignée', 'Not set');
+  String get profileSaved => _t('Profil enregistré', 'Profile saved');
+
+  String actionError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    return e.statusCode == 422 ? errInvalidData : errGeneric;
+  }
+
+  // Budget
+  String get budgetHowTitle => _t('Comment est-il calculé ?', 'How is it calculated?');
+  String get budgetCharges => _t('Charges à venir', 'Upcoming bills');
+  String get budgetReserved => _t('Sommes réservées', 'Reserved money');
+  String get notYetManaged => _t('pas encore gérées', 'not managed yet');
+  String get budgetAvailableRow => _t('Disponible', 'Available');
+  String get budgetDaysRow => _t('Jours restants', 'Days left');
+  String get budgetPerDayRow => _t('Par jour', 'Per day');
+  String get budgetFormula => _t(
+        "Disponible = solde − charges à venir − sommes réservées. Par jour = disponible ÷ jours restants, arrondi à l'unité inférieure par prudence.",
+        'Available = balance − upcoming bills − reserved money. Per day = available ÷ days left, rounded down to stay prudent.',
+      );
+  String get budgetComing => _t(
+        'Bientôt, vos charges récurrentes et vos objectifs d\'épargne seront pris en compte ici.',
+        'Soon, your recurring bills and savings goals will be taken into account here.',
+      );
+
+  // Catégories
+  String get addCategory => _t('Ajouter une catégorie', 'Add a category');
+  String get newCategoryTitle => _t('Nouvelle catégorie', 'New category');
+  String get renameCategoryTitle => _t('Renommer la catégorie', 'Rename the category');
+  String get categoryNameLabel => _t('Nom de la catégorie', 'Category name');
+  String get categoryNameRequired => _t('Donnez un nom à la catégorie.', 'Give the category a name.');
+  String get commonBadge => _t('Commune', 'Common');
+  String get inactiveBadge => _t('Désactivée', 'Disabled');
+  String get rename => _t('Renommer', 'Rename');
+  String get deactivate => _t('Désactiver', 'Disable');
+  String get reactivate => _t('Réactiver', 'Enable');
+  String get commonCategoryNote => _t(
+        'Catégorie commune : gérée par beWise, vous ne pouvez pas la modifier.',
+        'Common category: managed by beWise, you cannot change it.',
+      );
+  String categoryActionError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    if (e.statusCode == 409) return _t('Une catégorie porte déjà ce nom.', 'A category already has this name.');
+    return actionError(e);
+  }
 }

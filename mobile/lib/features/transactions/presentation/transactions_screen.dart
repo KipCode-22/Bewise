@@ -303,10 +303,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
+        tooltip: t.add,
         onPressed: () => showAddTransactionSheet(context),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(t.add),
+        child: const Icon(Icons.add_rounded),
       ),
       body: Column(
         children: [

@@ -122,6 +122,7 @@ class TransactionActions {
   void _refresh() {
     _ref.invalidate(balanceProvider);
     _ref.invalidate(dashboardProvider);
+    _ref.invalidate(currentDashboardProvider);
     _ref.invalidate(recentTransactionsProvider);
     _ref.invalidate(transactionListProvider);
   }

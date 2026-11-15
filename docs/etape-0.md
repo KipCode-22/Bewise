@@ -4,7 +4,7 @@ Depuis le dossier `mobile/` (qui contient déjà `lib/` et `test/`) :
 
 ```bash
 cd mobile
-flutter create . --org com.financeapp --project-name bewise --platforms android,ios
+flutter create . --org com.bewise --project-name bewise --platforms android,ios
 flutter pub add flutter_riverpod dio
 flutter test
 flutter run            # émulateur Android, avec le backend lancé

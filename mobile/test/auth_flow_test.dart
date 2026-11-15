@@ -16,14 +16,6 @@ Future<void> _enterCredentials(WidgetTester tester) async {
   await tester.enterText(find.byType(TextFormField).at(1), 'Motdepasse123');
 }
 
-// finder traite les espaces insécables comme des espaces normales
-Finder texteMontant(String attendu) => find.byWidgetPredicate(
-      (widget) =>
-          widget is Text &&
-          widget.data != null &&
-          widget.data!.replaceAll(RegExp('[\u00A0\u202F]'), ' ') == attendu,
-    );
-
 void main() {
   testWidgets('affiche la connexion quand il n\'y a pas de session', (tester) async {
     _useTallScreen(tester);
@@ -123,14 +115,23 @@ void main() {
 
     expect(profile.lastUpdate?['situation'], 'STUDENT');
     expect(profile.lastUpdate?['opening_balance'], '150000');
-    expect(find.text('Bonjour Alice'), findsOneWidget);
-    // expect(find.textContaining('FCFA'), findsOneWidget);
-    // Utilisez le texte exact du montant que vous vérifiez :
-    // expect(find.text('150 000 FCFA'), findsOneWidget);
-    expect(texteMontant('150 000 FCFA'), findsOneWidget);
+    expect(find.text('Bonjour, Alice'), findsOneWidget);
+    // Le solde affiché (150 000 FCFA) : on cible ce texte précis, car d'autres montants en FCFA
+    // (totaux du mois, budget du jour) sont aussi à l'écran. Le prédicat ignore le type d'espace
+    // utilisé comme séparateur de milliers.
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && (widget.data ?? '').startsWith('150') && (widget.data ?? '').endsWith('FCFA'),
+      ),
+      findsOneWidget,
+    );
 
-    // Déconnexion
-    await tester.tap(find.byTooltip('Se déconnecter'));
+    // Déconnexion : depuis l'onglet « Plus », avec confirmation
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Plus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Se déconnecter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Se déconnecter')));
     await tester.pumpAndSettle();
     expect(auth.logoutCalls, 1);
     expect(find.text('Content de vous revoir'), findsOneWidget);

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,14 +8,22 @@ import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
+import '../../features/budget/presentation/budget_screen.dart';
+import '../../features/categories/presentation/categories_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/more/presentation/coming_soon_screen.dart';
+import '../../features/more/presentation/more_screen.dart';
 import '../../features/profile/application/profile_controller.dart';
 import '../../features/profile/presentation/onboarding_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/transactions/data/transaction.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
 import '../../shared/models/flow_type.dart';
+import '../l10n/app_strings.dart';
+import '../navigation/app_tab.dart';
+import '../navigation/main_shell.dart';
 
 abstract final class Routes {
   static const splash = '/splash';
@@ -26,6 +34,15 @@ abstract final class Routes {
   static const onboarding = '/onboarding';
   static const home = '/';
   static const transactions = '/transactions';
+  static const budget = '/budget';
+  static const more = '/more';
+  static const moreProfile = '/more/profile';
+  static const moreWallets = '/more/wallets';
+  static const moreCategories = '/more/categories';
+  static const moreRecurring = '/more/recurring';
+  static const moreGoals = '/more/goals';
+  static const moreSimulator = '/more/simulator';
+  static const moreAdmin = '/more/admin';
   static const transactionNew = '/transactions/new';
   static const transactionEdit = '/transactions/edit';
 }
@@ -34,7 +51,7 @@ abstract final class Routes {
 ///   session en cours de vérification -> écran de démarrage
 ///   déconnecté                       -> écrans publics (connexion, inscription...)
 ///   connecté, profil incomplet       -> onboarding
-///   connecté, profil complet         -> accueil
+///   connecté, profil complet         -> accueil (barre du bas : un onglet = une pile d'écrans)
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, __) => refresh.value++);
@@ -68,6 +85,84 @@ final routerProvider = Provider<GoRouter>((ref) {
     return isTransitional ? Routes.home : null;
   }
 
+  // Chaque onglet a sa propre pile d'écrans. Le `switch` est exhaustif : ajouter une valeur à
+  // AppTab sans lui donner de routes ici ne compile pas.
+  List<RouteBase> routesFor(AppTab tab) => switch (tab) {
+        AppTab.home => [GoRoute(path: Routes.home, builder: (context, state) => const HomeScreen())],
+        AppTab.transactions => [
+            GoRoute(path: Routes.transactions, builder: (context, state) => const TransactionsScreen()),
+          ],
+        AppTab.budget => [GoRoute(path: Routes.budget, builder: (context, state) => const BudgetScreen())],
+        AppTab.more => [
+            GoRoute(
+              path: Routes.more,
+              builder: (context, state) => const MoreScreen(),
+              routes: [
+                GoRoute(path: 'profile', builder: (context, state) => const ProfileScreen()),
+                GoRoute(path: 'categories', builder: (context, state) => const CategoriesScreen()),
+                GoRoute(
+                  path: 'wallets',
+                  builder: (context, state) {
+                    final t = AppStrings.of(context);
+                    return ComingSoonScreen(
+                      title: t.wallets,
+                      message: t.walletsSoon,
+                      icon: Icons.account_balance_outlined,
+                    );
+                  },
+                ),
+                GoRoute(
+                  path: 'recurring',
+                  builder: (context, state) {
+                    final t = AppStrings.of(context);
+                    return ComingSoonScreen(
+                      title: t.recurringCharges,
+                      message: t.recurringSoon,
+                      icon: Icons.event_repeat_outlined,
+                    );
+                  },
+                ),
+                GoRoute(
+                  path: 'goals',
+                  builder: (context, state) {
+                    final t = AppStrings.of(context);
+                    return ComingSoonScreen(
+                      title: t.savingsGoals,
+                      message: t.goalsSoon,
+                      icon: Icons.savings_outlined,
+                    );
+                  },
+                ),
+                GoRoute(
+                  path: 'simulator',
+                  builder: (context, state) {
+                    final t = AppStrings.of(context);
+                    return ComingSoonScreen(
+                      title: t.simulator,
+                      message: t.simulatorSoon,
+                      icon: Icons.calculate_outlined,
+                    );
+                  },
+                ),
+                GoRoute(
+                  path: 'admin',
+                  // Un lien direct ne doit pas ouvrir l'administration à un utilisateur ordinaire.
+                  redirect: (context, state) =>
+                      ref.read(authControllerProvider).value?.isAdmin == true ? null : Routes.more,
+                  builder: (context, state) {
+                    final t = AppStrings.of(context);
+                    return ComingSoonScreen(
+                      title: t.administration,
+                      message: t.adminSoon,
+                      icon: Icons.admin_panel_settings_outlined,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
+      };
+
   final router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: refresh,
@@ -79,9 +174,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.forgotPassword, builder: (context, state) => const ForgotPasswordScreen()),
       GoRoute(path: Routes.resetPassword, builder: (context, state) => const ResetPasswordScreen()),
       GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
-      GoRoute(path: Routes.home, builder: (context, state) => const HomeScreen()),
-      GoRoute(path: Routes.transactions, builder: (context, state) => const TransactionsScreen()),
-      // Les formulaires reçoivent leur contexte via `extra` ; sans lui (ex. lien direct), retour à la liste.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => MainShell(navigationShell: navigationShell),
+        branches: [for (final tab in AppTab.values) StatefulShellBranch(routes: routesFor(tab))],
+      ),
+      // Les formulaires (plein écran, sans barre du bas) reçoivent leur contexte via `extra` ; sans lui (ex. lien direct), retour à la liste.
       GoRoute(
         path: Routes.transactionNew,
         redirect: (context, state) => state.extra is FlowType ? null : Routes.transactions,

@@ -43,7 +43,7 @@ void main() {
     final api = FakeTransactionsApi();
     await _pumpHome(tester, api);
 
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.byTooltip('Ajouter'));
     await tester.pumpAndSettle();
     expect(find.text('Que voulez-vous ajouter ?'), findsOneWidget);
 
@@ -53,7 +53,6 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).first, '2500');
     await tester.tap(find.text('Catégorie'));
-    // await tester.tap(find.byKey(const Key('champ_categorie')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Alimentation'));
     await tester.pumpAndSettle();
@@ -74,7 +73,7 @@ void main() {
     final api = FakeTransactionsApi();
     await _pumpHome(tester, api);
 
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.byTooltip('Ajouter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Une dépense'));
     await tester.pumpAndSettle();
@@ -91,7 +90,7 @@ void main() {
     final api = FakeTransactionsApi();
     await _pumpHome(tester, api);
 
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.byTooltip('Ajouter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Un revenu'));
     await tester.pumpAndSettle();

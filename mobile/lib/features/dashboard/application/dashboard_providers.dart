@@ -36,3 +36,12 @@ final dashboardProvider = FutureProvider<Dashboard?>((ref) async {
   final month = ref.watch(dashboardMonthProvider);
   return ref.read(dashboardApiProvider).fetch(month: month);
 });
+
+/// Tableau de bord du mois EN COURS, indépendant du mois affiché sur l'accueil : l'onglet Budget
+/// parle toujours d'aujourd'hui, même si l'utilisateur consulte un ancien mois ailleurs.
+final currentDashboardProvider = FutureProvider<Dashboard?>((ref) async {
+  final userId = ref.watch(authControllerProvider.select((session) => session.value?.id));
+  if (userId == null) return null;
+  final now = today();
+  return ref.read(dashboardApiProvider).fetch(month: DateTime(now.year, now.month));
+});

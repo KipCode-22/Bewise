@@ -35,6 +35,12 @@ String displayName(String email) {
   return local[0].toUpperCase() + local.substring(1);
 }
 
+/// Nom à afficher : celui choisi par l'utilisateur, sinon la partie de l'email avant le @.
+String greetingName({String? chosenName, required String email}) {
+  final chosen = chosenName?.trim() ?? '';
+  return chosen.isNotEmpty ? chosen : displayName(email);
+}
+
 /// "2026-11" : format attendu par l'API pour désigner un mois.
 String monthKey(DateTime date) => '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}';
 

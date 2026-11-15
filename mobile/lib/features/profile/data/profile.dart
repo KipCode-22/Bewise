@@ -4,11 +4,14 @@ class Profile {
     required this.currency,
     required this.language,
     required this.onboardingCompleted,
+    this.displayName,
     this.openingBalance,
     this.openingBalanceDate,
     this.nextIncomeDate,
   });
 
+  /// Nom choisi par l'utilisateur (facultatif, 60 caractères au plus).
+  final String? displayName;
   final String? situation;
   final String currency;
   final String language;
@@ -22,6 +25,7 @@ class Profile {
   factory Profile.fromJson(Map<String, dynamic> json) {
     DateTime? date(Object? value) => value == null ? null : DateTime.parse(value as String);
     return Profile(
+      displayName: json['display_name'] as String?,
       situation: json['situation'] as String?,
       currency: json['currency'] as String,
       language: json['language'] as String,

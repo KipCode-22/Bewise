@@ -180,7 +180,7 @@ void main() {
     await _pumpHome(tester, dashboard: api, transactions: FakeTransactionsApi());
     final before = api.requestedMonths.length;
 
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.byTooltip('Ajouter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Une dépense'));
     await tester.pumpAndSettle();

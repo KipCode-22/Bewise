@@ -19,9 +19,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FakeAuthApi implements AuthApi {
-  FakeAuthApi({this.loginError});
+  FakeAuthApi({this.loginError, this.role = 'USER'});
 
   ApiException? loginError;
+  final String role;
   int loginCalls = 0;
   int registerCalls = 0;
   int logoutCalls = 0;
@@ -37,7 +38,7 @@ class FakeAuthApi implements AuthApi {
   Future<void> register(String email, String password) async => registerCalls++;
 
   @override
-  Future<SessionUser> me() async => const SessionUser(id: '1', email: 'alice@example.com', role: 'USER');
+  Future<SessionUser> me() async => SessionUser(id: '1', email: 'alice@example.com', role: role);
 
   @override
   Future<void> forgotPassword(String email) async {}
@@ -64,7 +65,12 @@ class FakeProfileApi implements ProfileApi {
     final balanceDate = changes['opening_balance_date'] != null
         ? DateTime.parse(changes['opening_balance_date'] as String)
         : profile.openingBalanceDate;
+    final rawName = changes['display_name'] as String?;
+    final displayName = changes.containsKey('display_name')
+        ? ((rawName == null || rawName.trim().isEmpty) ? null : rawName.trim())
+        : profile.displayName;
     profile = Profile(
+      displayName: displayName,
       situation: situation,
       currency: profile.currency,
       language: changes['language'] as String? ?? profile.language,
@@ -163,15 +169,40 @@ class FakeTransactionsApi implements TransactionsApi {
 }
 
 class FakeCategoriesApi implements CategoriesApi {
-  static const _all = [
-    Category(id: 'c-food', code: 'food', name: 'Alimentation', type: FlowType.expense, isCommon: true),
-    Category(id: 'c-transport', code: 'transport', name: 'Transport', type: FlowType.expense, isCommon: true),
-    Category(id: 'c-salary', code: 'salary', name: 'Salaire', type: FlowType.income, isCommon: true),
+  final List<Category> categories = [
+    const Category(id: 'c-food', code: 'food', name: 'Alimentation', type: FlowType.expense, isCommon: true),
+    const Category(id: 'c-transport', code: 'transport', name: 'Transport', type: FlowType.expense, isCommon: true),
+    const Category(id: 'c-salary', code: 'salary', name: 'Salaire', type: FlowType.income, isCommon: true),
   ];
+  final List<String> createdNames = [];
 
   @override
-  Future<List<Category>> list({FlowType? type}) async =>
-      _all.where((category) => type == null || category.type == type).toList();
+  Future<List<Category>> list({FlowType? type, bool includeInactive = false}) async => categories
+      .where((c) => (type == null || c.type == type) && (includeInactive || c.isActive))
+      .toList();
+
+  @override
+  Future<Category> create({required String name, required FlowType type}) async {
+    createdNames.add(name);
+    final category = Category(id: 'p-${categories.length}', code: null, name: name, type: type, isCommon: false);
+    categories.add(category);
+    return category;
+  }
+
+  @override
+  Future<Category> update(String id, Map<String, dynamic> changes) async {
+    final index = categories.indexWhere((c) => c.id == id);
+    final old = categories[index];
+    categories[index] = Category(
+      id: old.id,
+      code: old.code,
+      name: changes['name'] as String? ?? old.name,
+      type: old.type,
+      isCommon: old.isCommon,
+      isActive: changes['is_active'] as bool? ?? old.isActive,
+    );
+    return categories[index];
+  }
 }
 
 

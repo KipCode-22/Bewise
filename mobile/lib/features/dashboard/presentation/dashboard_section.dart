@@ -77,7 +77,7 @@ class DashboardSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (data != null && isCurrent) ...[
-          _BudgetCard(budget: data.budget, currency: data.currency),
+          BudgetCard(budget: data.budget, currency: data.currency),
           const SizedBox(height: 20),
         ],
         Row(
@@ -104,8 +104,9 @@ class DashboardSection extends ConsumerWidget {
   }
 }
 
-class _BudgetCard extends ConsumerWidget {
-  const _BudgetCard({required this.budget, required this.currency});
+/// Budget du jour (estimation). Réutilisée par l'accueil et par l'onglet Budget.
+class BudgetCard extends ConsumerWidget {
+  const BudgetCard({super.key, required this.budget, required this.currency});
 
   final BudgetEstimate budget;
   final String currency;
@@ -122,7 +123,10 @@ class _BudgetCard extends ConsumerWidget {
     if (picked == null || !context.mounted) return;
     try {
       await ref.read(profileControllerProvider.notifier).save({'next_income_date': toIsoDate(picked)});
-      if (context.mounted) ref.invalidate(dashboardProvider);
+      if (context.mounted) {
+        ref.invalidate(dashboardProvider);
+        ref.invalidate(currentDashboardProvider);
+      }
     } on ApiException {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.errGeneric)));

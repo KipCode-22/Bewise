@@ -29,6 +29,7 @@ class UserProfile(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
+    display_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
     situation: Mapped[UserSituation | None] = mapped_column(
         Enum(UserSituation, name="user_situation"), nullable=True
     )
