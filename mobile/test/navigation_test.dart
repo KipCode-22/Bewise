@@ -147,10 +147,7 @@ void main() {
       expect(find.text('Bientôt disponible'), findsOneWidget);
 
       // await tester.pageBack(); permet de rechercher un bouton de retour Cupertino.
- // find.byTooltip('Back') recherche la flèche de retour Material par son infobulle (avec la configuration anglaise par défaut).
- // tap() simule un clic réel sur cette flèche.
-
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.text('Profil et paramètres'), findsOneWidget);
     });
