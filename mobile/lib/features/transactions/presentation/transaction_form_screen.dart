@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/idempotency.dart';
 import '../../../core/utils/validators.dart';
 import '../../../shared/models/flow_type.dart';
+import '../../../shared/widgets/field_keys.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/category_icon.dart';
 import '../../../shared/widgets/error_banner.dart';
@@ -233,6 +234,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   ),
                   const SizedBox(height: 16),
                   PickerField(
+                    key: FieldKeys.category,
                     label: t.categoryLabel,
                     value: _categoryName == null ? null : t.categoryName(_categoryCode, _categoryName!),
                     onTap: _pickCategory,

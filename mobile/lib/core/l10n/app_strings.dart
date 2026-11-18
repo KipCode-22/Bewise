@@ -420,8 +420,8 @@ class AppStrings {
         'Available = balance − upcoming bills − reserved money. Per day = available ÷ days left, rounded down to stay prudent.',
       );
   String get budgetComing => _t(
-        'Bientôt, vos charges récurrentes et vos objectifs d\'épargne seront pris en compte ici.',
-        'Soon, your recurring bills and savings goals will be taken into account here.',
+        "Bientôt, vos objectifs d'épargne seront pris en compte ici.",
+        'Soon, your savings goals will be taken into account here.',
       );
 
   // Catégories
@@ -444,4 +444,99 @@ class AppStrings {
     if (e.statusCode == 409) return _t('Une catégorie porte déjà ce nom.', 'A category already has this name.');
     return actionError(e);
   }
+
+  // ---------------------------------------------------------------- Charges récurrentes (étape 5)
+  String get addCharge => _t('Ajouter une charge', 'Add a bill');
+  String get chargesError => _t('Impossible de charger vos charges.', "Couldn't load your bills.");
+  String get chargesEmptyTitle => _t('Aucune charge enregistrée', 'No bills yet');
+  String get chargesEmptyBody => _t(
+        'Ajoutez votre loyer, vos abonnements ou vos factures régulières : ils seront retranchés de votre budget du jour.',
+        'Add your rent, subscriptions or regular bills: they will be deducted from your daily budget.',
+      );
+  String get chargesPausedTitle => _t('Suspendues', 'Paused');
+  String dueOverdue(int days) => _en
+      ? (days == 1 ? 'Overdue by 1 day' : 'Overdue by $days days')
+      : (days == 1 ? "En retard d'un jour" : 'En retard de $days jours');
+  String get dueToday => _t("À payer aujourd'hui", 'Due today');
+  String dueInDays(int days) => _en
+      ? (days == 1 ? 'Tomorrow' : 'In $days days')
+      : (days == 1 ? 'Demain' : 'Dans $days jours');
+  String get chargePaused => _t('Suspendue', 'Paused');
+
+  String frequencyLabel(String code) {
+    switch (code) {
+      case 'ONCE':
+        return _t('Une seule fois', 'One time');
+      case 'WEEKLY':
+        return _t('Chaque semaine', 'Every week');
+      case 'QUARTERLY':
+        return _t('Chaque trimestre', 'Every quarter');
+      case 'YEARLY':
+        return _t('Chaque année', 'Every year');
+      default:
+        return _t('Chaque mois', 'Every month');
+    }
+  }
+
+  String get markPaid => _t('Marquer comme payée', 'Mark as paid');
+  String get skipOccurrence => _t('Passer cette échéance', 'Skip this due date');
+  String get skipConfirmTitle => _t('Passer cette échéance ?', 'Skip this due date?');
+  String get skipConfirmBody => _t(
+        'Aucune dépense ne sera enregistrée. La charge passera à son échéance suivante.',
+        'No expense will be recorded. The bill will move to its next due date.',
+      );
+  String get skipAction => _t('Passer', 'Skip');
+  String get edit => _t('Modifier', 'Edit');
+  String get pauseCharge => _t('Suspendre', 'Pause');
+  String get resumeCharge => _t('Reprendre', 'Resume');
+  String get deleteChargeTitle => _t('Supprimer cette charge ?', 'Delete this bill?');
+  String get deleteChargeBody => _t(
+        'Les dépenses déjà payées restent dans votre historique.',
+        'Expenses already paid stay in your history.',
+      );
+  String get chargePaid => _t('Paiement enregistré', 'Payment recorded');
+  String get chargeSkipped => _t('Échéance passée', 'Due date skipped');
+  String get chargeSaved => _t('Charge enregistrée', 'Bill saved');
+  String get chargeDeleted => _t('Charge supprimée', 'Bill deleted');
+  String payChargeTitle(String name) => _t('Payer « $name »', 'Pay “$name”');
+  String get payChargeHint => _t(
+        'Une dépense sera ajoutée à votre historique et la prochaine échéance sera programmée.',
+        'An expense will be added to your history and the next due date will be scheduled.',
+      );
+  String get payAction => _t('Payer', 'Pay');
+  String get paymentDateLabel => _t('Date du paiement', 'Payment date');
+  String get newChargeTitle => _t('Nouvelle charge', 'New bill');
+  String get editChargeTitle => _t('Modifier la charge', 'Edit bill');
+  String get chargeNameLabel => _t('Nom de la charge', 'Bill name');
+  String get chargeNameHint => _t('Loyer, Internet, scolarité…', 'Rent, internet, school fees…');
+  String get chargeNameRequired => _t('Donnez un nom à la charge.', 'Give the bill a name.');
+  String get frequencyTitle => _t('Fréquence', 'Frequency');
+  String get nextDueLabel => _t('Prochaine échéance', 'Next due date');
+
+  String chargeError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    switch (e.statusCode) {
+      case 404:
+        return _t("Cette charge n'existe plus.", 'This bill no longer exists.');
+      case 409:
+        return _t(
+          'Cette échéance a déjà été traitée. Actualisez la liste.',
+          'This due date has already been handled. Refresh the list.',
+        );
+      case 422:
+        return errInvalidData;
+      default:
+        return errGeneric;
+    }
+  }
+
+  // Budget : charges déduites
+  String get budgetNoteReserved => _t(
+        'Estimation indicative : les sommes à mettre de côté pour vos objectifs ne sont pas encore prises en compte.',
+        'Indicative estimate: money set aside for your goals is not taken into account yet.',
+      );
+  String budgetChargesLine(String amount, String date) =>
+      _t("Charges déduites : $amount (jusqu'au $date)", 'Bills deducted: $amount (until $date)');
+  String budgetUntil(String date) => _t("jusqu'au $date", 'until $date');
+  String get manageCharges => _t('Gérer mes charges récurrentes', 'Manage recurring bills');
 }

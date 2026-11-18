@@ -108,26 +108,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
         const SizedBox(height: 20),
-        // Row(
-        //   mainAxisAlignment: MainAxisAlignment.center,
-        //   children: [
-        //     Text(t.noAccount, style: TextStyle(color: scheme.onSurfaceVariant)),
-        //     TextButton(onPressed: () => context.go(Routes.register), child: Text(t.createAccount)),
-        //   ],
-        // ),
         Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              t.noAccount,
-              style: TextStyle(color: scheme.onSurfaceVariant),
-              textAlign: TextAlign.center,
-            ),
-            TextButton(
-              onPressed: () => context.go(Routes.register),
-              child: Text(t.createAccount),
-            ),
+            Text(t.noAccount, style: TextStyle(color: scheme.onSurfaceVariant)),
+            TextButton(onPressed: () => context.go(Routes.register), child: Text(t.createAccount)),
           ],
         ),
       ],

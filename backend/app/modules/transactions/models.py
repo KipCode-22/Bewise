@@ -73,6 +73,10 @@ class Transaction(Base):
         Enum(PaymentMethod, name="payment_method", native_enum=False, length=20), nullable=True
     )
     idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Renseigné quand la dépense a été créée en « payant » une charge récurrente (évite de la compter deux fois).
+    recurring_charge_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("recurring_charges.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow

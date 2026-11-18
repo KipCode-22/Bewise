@@ -55,9 +55,10 @@ class BudgetAssumptions(BaseModel):
 
     balance: Decimal
     charges_due: Decimal
+    charges_until: date  # les charges sont comptées jusqu'à cette date (exclue) : prochain revenu, ou 30 jours
     reserved: Decimal
-    charges_included: bool  # faux tant que les charges récurrentes ne sont pas gérées
-    reserved_included: bool  # faux tant que les objectifs d'épargne ne sont pas gérés
+    charges_included: bool
+    reserved_included: bool  # somme mise de côté pour les objectifs actifs : déjà retranchée de `available`
 
 
 class BudgetRead(BaseModel):

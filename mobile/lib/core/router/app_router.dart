@@ -17,6 +17,9 @@ import '../../features/profile/application/profile_controller.dart';
 import '../../features/profile/presentation/onboarding_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/recurring/data/recurring_charge.dart';
+import '../../features/recurring/presentation/recurring_charge_form_screen.dart';
+import '../../features/recurring/presentation/recurring_charges_screen.dart';
 import '../../features/transactions/data/transaction.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
@@ -45,6 +48,8 @@ abstract final class Routes {
   static const moreAdmin = '/more/admin';
   static const transactionNew = '/transactions/new';
   static const transactionEdit = '/transactions/edit';
+  static const recurringNew = '/recurring/new';
+  static const recurringEdit = '/recurring/edit';
 }
 
 /// Le routeur décide seul où envoyer l'utilisateur selon son état :
@@ -111,17 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     );
                   },
                 ),
-                GoRoute(
-                  path: 'recurring',
-                  builder: (context, state) {
-                    final t = AppStrings.of(context);
-                    return ComingSoonScreen(
-                      title: t.recurringCharges,
-                      message: t.recurringSoon,
-                      icon: Icons.event_repeat_outlined,
-                    );
-                  },
-                ),
+                GoRoute(path: 'recurring', builder: (context, state) => const RecurringChargesScreen()),
                 GoRoute(
                   path: 'goals',
                   builder: (context, state) {
@@ -179,6 +174,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [for (final tab in AppTab.values) StatefulShellBranch(routes: routesFor(tab))],
       ),
       // Les formulaires (plein écran, sans barre du bas) reçoivent leur contexte via `extra` ; sans lui (ex. lien direct), retour à la liste.
+      GoRoute(path: Routes.recurringNew, builder: (context, state) => const RecurringChargeFormScreen()),
+      GoRoute(
+        path: Routes.recurringEdit,
+        redirect: (context, state) => state.extra is RecurringCharge ? null : Routes.moreRecurring,
+        builder: (context, state) => RecurringChargeFormScreen(existing: state.extra! as RecurringCharge),
+      ),
       GoRoute(
         path: Routes.transactionNew,
         redirect: (context, state) => state.extra is FlowType ? null : Routes.transactions,

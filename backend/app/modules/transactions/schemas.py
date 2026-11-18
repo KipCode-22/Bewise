@@ -36,6 +36,7 @@ class TransactionRead(BaseModel):
     description: str | None
     source: str | None
     payment_method: PaymentMethod | None
+    recurring_charge_id: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
 

@@ -143,10 +143,9 @@ void main() {
 
     testWidgets('un écran pas encore prêt annonce son arrivée et permet de revenir', (tester) async {
       await _pump(tester);
-      await _openFromMore(tester, 'Charges récurrentes');
+      await _openFromMore(tester, 'Portefeuilles');
       expect(find.text('Bientôt disponible'), findsOneWidget);
 
-      // await tester.pageBack(); permet de rechercher un bouton de retour Cupertino.
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(find.text('Profil et paramètres'), findsOneWidget);

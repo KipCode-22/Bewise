@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/navigation/hero_tags.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../shared/models/flow_type.dart';
@@ -116,6 +117,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         scrolledUnderElevation: 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: HeroTags.categories,
         onPressed: _add,
         icon: const Icon(Icons.add_rounded),
         label: Text(t.addCategory),

@@ -162,6 +162,14 @@ class BudgetCard extends ConsumerWidget {
               t.budgetAvailable(formatMoney(budget.available, currency, locale)),
               style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
             ),
+            if (asDouble(budget.chargesDue) > 0 && budget.chargesUntil != null)
+              Text(
+                t.budgetChargesLine(
+                  formatMoney(budget.chargesDue, currency, locale),
+                  formatDate(budget.chargesUntil!, locale),
+                ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
+              ),
           ],
         );
       case BudgetStatus.exhausted:
@@ -186,6 +194,8 @@ class BudgetCard extends ConsumerWidget {
     }
 
     final showNote = budget.status == BudgetStatus.ok || budget.status == BudgetStatus.exhausted;
+    // L'estimation dit honnêtement ce qui n'est pas encore pris en compte.
+    final note = !budget.chargesIncluded ? t.budgetNote : (!budget.reservedIncluded ? t.budgetNoteReserved : null);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -202,9 +212,9 @@ class BudgetCard extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           body,
-          if (showNote && (!budget.chargesIncluded || !budget.reservedIncluded)) ...[
+          if (showNote && note != null) ...[
             const SizedBox(height: 12),
-            Text(t.budgetNote, style: theme.textTheme.bodySmall?.copyWith(color: onCard)),
+            Text(note, style: theme.textTheme.bodySmall?.copyWith(color: onCard)),
           ],
         ],
       ),

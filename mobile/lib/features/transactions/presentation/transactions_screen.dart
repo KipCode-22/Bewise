@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/navigation/hero_tags.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/app_router.dart';
@@ -304,6 +305,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         scrolledUnderElevation: 0,
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: HeroTags.transactions,
         tooltip: t.add,
         onPressed: () => showAddTransactionSheet(context),
         child: const Icon(Icons.add_rounded),

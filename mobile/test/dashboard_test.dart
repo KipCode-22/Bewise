@@ -1,6 +1,7 @@
 import 'package:bewise/core/storage/token_storage.dart';
 import 'package:bewise/core/utils/formatters.dart';
 import 'package:bewise/features/dashboard/data/dashboard.dart';
+import 'package:bewise/shared/widgets/field_keys.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -185,7 +186,7 @@ void main() {
     await tester.tap(find.text('Une dépense'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, '2500');
-    await tester.tap(find.text('Catégorie'));
+    await tester.tap(find.byKey(FieldKeys.category));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Alimentation'));
     await tester.pumpAndSettle();

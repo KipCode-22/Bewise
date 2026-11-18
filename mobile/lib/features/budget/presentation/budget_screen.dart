@@ -2,8 +2,10 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/utils/formatters.dart';
 import '../../dashboard/application/dashboard_providers.dart';
 import '../../dashboard/data/dashboard.dart';
@@ -43,6 +45,12 @@ class BudgetScreen extends ConsumerWidget {
           BudgetCard(budget: data.budget, currency: data.currency),
           const SizedBox(height: 16),
           _HowItWorks(data: data),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => context.go(Routes.moreRecurring),
+            icon: const Icon(Icons.event_repeat_outlined),
+            label: Text(t.manageCharges),
+          ),
           const SizedBox(height: 16),
           Text(t.budgetComing, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
         ],
@@ -121,7 +129,18 @@ class _HowItWorks extends StatelessWidget {
           Text(t.budgetHowTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           row(t.currentBalance, formatMoney(data.balance.balance, currency, locale)),
-          row(t.budgetCharges, budget.chargesIncluded ? '0' : t.notYetManaged),
+          row(
+            t.budgetCharges,
+            budget.chargesIncluded ? formatMoney(budget.chargesDue, currency, locale) : t.notYetManaged,
+          ),
+          if (budget.chargesIncluded && budget.chargesUntil != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                t.budgetUntil(formatDate(budget.chargesUntil!, locale)),
+                style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
           row(t.budgetReserved, budget.reservedIncluded ? '0' : t.notYetManaged),
           Divider(height: 20, color: scheme.outline),
           row(t.budgetAvailableRow, formatMoney(budget.available, currency, locale)),

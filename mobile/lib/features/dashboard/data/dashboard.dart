@@ -122,6 +122,8 @@ class BudgetEstimate {
     required this.available,
     required this.chargesIncluded,
     required this.reservedIncluded,
+    this.chargesDue = '0',
+    this.chargesUntil,
     this.perDay,
     this.daysLeft,
     this.nextIncomeDate,
@@ -137,6 +139,10 @@ class BudgetEstimate {
   final bool chargesIncluded;
   final bool reservedIncluded;
 
+  /// Charges à payer avant `chargesUntil` (prochain revenu, ou 30 jours si on ne le connaît pas).
+  final String chargesDue;
+  final DateTime? chargesUntil;
+
   factory BudgetEstimate.fromJson(Map<String, dynamic> json) {
     final assumptions = json['assumptions'] as Map<String, dynamic>;
     final next = json['next_income_date'];
@@ -148,6 +154,8 @@ class BudgetEstimate {
       nextIncomeDate: next == null ? null : DateTime.parse(next as String),
       chargesIncluded: assumptions['charges_included'] as bool? ?? false,
       reservedIncluded: assumptions['reserved_included'] as bool? ?? false,
+      chargesDue: assumptions['charges_due']?.toString() ?? '0',
+      chargesUntil: assumptions['charges_until'] == null ? null : DateTime.parse(assumptions['charges_until'] as String),
     );
   }
 }

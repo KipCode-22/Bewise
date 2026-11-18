@@ -138,8 +138,11 @@ def test_budget_per_day_from_balance_and_next_income(client, seed) -> None:
     assert Decimal(budget["available"]) == 96000
     assert Decimal(budget["per_day"]) == 9600
     # L'utilisateur voit ce qui n'est pas encore pris en compte.
-    assert budget["assumptions"]["charges_included"] is False
-    assert budget["assumptions"]["reserved_included"] is False
+    assert budget["assumptions"]["charges_included"] is True  # étape 5 : charges déduites
+    assert Decimal(budget["assumptions"]["charges_due"]) == 0
+    # Les sommes réservées pour les objectifs sont maintenant prises en compte (0 s'il n'y en a pas).
+    assert budget["assumptions"]["reserved_included"] is True
+    assert Decimal(budget["assumptions"]["reserved"]) == 0
 
 
 def test_budget_is_exhausted_when_balance_is_negative(client, seed) -> None:

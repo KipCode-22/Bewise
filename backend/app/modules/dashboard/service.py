@@ -17,7 +17,9 @@ from app.modules.dashboard.schemas import (
     PeriodRead,
     PreviousMonth,
 )
+from app.modules.goals import service as goals_service
 from app.modules.profiles import repository as profiles_repo
+from app.modules.recurring import service as recurring_service
 from app.modules.transactions import repository as transactions_repo
 from app.modules.transactions import service as transactions_service
 from app.modules.transactions.models import TransactionType
@@ -27,6 +29,7 @@ INVALID_AS_OF = "La date de référence est invalide."
 INVALID_MONTH = "Ce mois n'est pas encore commencé."
 
 ZERO = Decimal("0")
+FALLBACK_HORIZON_DAYS = 30  # sans date de prochain revenu, on regarde les 30 prochains jours
 
 
 def _label(year: int, month: int) -> str:
@@ -84,12 +87,18 @@ def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None
 
     profile = profiles_repo.get_by_user_id(db, user.id)
     next_income = profile.next_income_date if profile else None
-    # Charges récurrentes et sommes réservées arrivent aux étapes suivantes : 0 pour l'instant,
-    # et les « hypothèses » ci-dessous le disent clairement à l'utilisateur.
+    # Charges à payer avant le prochain revenu (ou dans les 30 jours si on ne le connaît pas).
+    horizon = (
+        next_income
+        if next_income is not None and next_income >= reference
+        else reference + timedelta(days=FALLBACK_HORIZON_DAYS)
+    )
+    charges_due = recurring_service.charges_due_total(db, user.id, as_of=reference, horizon=horizon)
+    reserved = goals_service.reserved_total(db, user)
     budget = calculations.compute_budget(
         balance=balance.balance,
-        charges_due=ZERO,
-        reserved=ZERO,
+        charges_due=charges_due,
+        reserved=reserved,
         next_income_date=next_income,
         as_of=reference,
     )
@@ -124,10 +133,11 @@ def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None
             next_income_date=next_income,
             assumptions=BudgetAssumptions(
                 balance=balance.balance,
-                charges_due=ZERO,
-                reserved=ZERO,
-                charges_included=False,
-                reserved_included=False,
+                charges_due=charges_due,
+                charges_until=horizon,
+                reserved=reserved,
+                charges_included=True,
+                reserved_included=True,
             ),
         ),
     )

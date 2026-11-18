@@ -77,15 +77,62 @@ def _validate_final_state(
         raise AppError(422, FUTURE_CONFIRMED)
 
     if category_id is not None and check_category:
-        category = categories_repo.get(db, category_id)
-        usable = (
-            category is not None
-            and (category.user_id is None or category.user_id == user_id)  # commune ou à lui
-            and category.type.value == type_.value  # catégorie de dépense pour une dépense, etc.
-            and category.is_active
-        )
-        if not usable:
-            raise AppError(422, INVALID_CATEGORY)
+        ensure_usable_category(db, user_id, category_id, type_)
+
+
+def ensure_usable_category(
+    db: Session, user_id: uuid.UUID, category_id: uuid.UUID, type_: TransactionType
+) -> None:
+    """La catégorie doit exister, être commune ou à l'utilisateur, du bon type, et active."""
+    category = categories_repo.get(db, category_id)
+    usable = (
+        category is not None
+        and (category.user_id is None or category.user_id == user_id)  # commune ou à lui
+        and category.type.value == type_.value  # catégorie de dépense pour une dépense, etc.
+        and category.is_active
+    )
+    if not usable:
+        raise AppError(422, INVALID_CATEGORY)
+
+
+def stage_expense(
+    db: Session,
+    user: User,
+    *,
+    amount: Decimal,
+    occurred_on: date,
+    category_id: uuid.UUID | None,
+    description: str | None,
+    recurring_charge_id: uuid.UUID | None = None,
+) -> Transaction:
+    """Prépare une dépense confirmée SANS valider la transaction SQL : l'appelant fait le commit.
+
+    Sert quand une autre action doit réussir ou échouer en même temps que la dépense
+    (par exemple payer une charge récurrente et avancer son échéance).
+    """
+    _validate_final_state(
+        db,
+        user.id,
+        type_=TransactionType.EXPENSE,
+        status=TransactionStatus.CONFIRMED,
+        occurred_on=occurred_on,
+        category_id=category_id,
+        source=None,
+        payment_method=None,
+        check_category=True,
+    )
+    transaction = Transaction(
+        user_id=user.id,
+        type=TransactionType.EXPENSE,
+        status=TransactionStatus.CONFIRMED,
+        amount=amount,
+        occurred_on=occurred_on,
+        category_id=category_id,
+        description=_clean(description),
+        recurring_charge_id=recurring_charge_id,
+    )
+    db.add(transaction)
+    return transaction
 
 
 def create(

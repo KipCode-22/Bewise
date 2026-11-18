@@ -9,6 +9,8 @@ import 'package:bewise/features/categories/data/categories_api.dart';
 import 'package:bewise/features/categories/data/category.dart';
 import 'package:bewise/features/dashboard/data/dashboard.dart';
 import 'package:bewise/features/dashboard/data/dashboard_api.dart';
+import 'package:bewise/features/recurring/data/recurring_api.dart';
+import 'package:bewise/features/recurring/data/recurring_charge.dart';
 import 'package:bewise/features/profile/application/profile_controller.dart';
 import 'package:bewise/features/profile/data/profile.dart';
 import 'package:bewise/features/profile/data/profile_api.dart';
@@ -249,8 +251,10 @@ Dashboard fakeDashboard({DateTime? month, BudgetStatus status = BudgetStatus.ok}
       available: '96000.00',
       perDay: ok ? '9600' : null,
       daysLeft: ok ? 10 : null,
-      chargesIncluded: false,
+      chargesIncluded: true,
       reservedIncluded: false,
+      chargesDue: '30000.00',
+      chargesUntil: now.add(const Duration(days: 10)),
     ),
   );
 }
@@ -267,6 +271,120 @@ class FakeDashboardApi implements DashboardApi {
   Future<Dashboard> fetch({required DateTime month}) async {
     requestedMonths.add(monthKey(month));
     return fakeDashboard(month: month, status: status);
+  }
+}
+
+
+RecurringCharge fakeCharge({
+  String id = 'ch-1',
+  String name = 'Loyer',
+  String amount = '50000.00',
+  ChargeFrequency frequency = ChargeFrequency.monthly,
+  int dueInDays = 5,
+  bool active = true,
+}) {
+  final now = today();
+  return RecurringCharge(
+    id: id,
+    name: name,
+    amount: amount,
+    frequency: frequency,
+    nextDueDate: DateTime(now.year, now.month, now.day + dueInDays),
+    isActive: active,
+    category: const CategoryRef(id: 'c-transport', code: 'transport', name: 'Transport', isCommon: true),
+  );
+}
+
+class PaidCall {
+  const PaidCall(this.id, this.occurrence, this.amount, this.paidOn);
+
+  final String id;
+  final DateTime occurrence;
+  final String? amount;
+  final DateTime? paidOn;
+}
+
+/// Fausses charges en mémoire : enregistre ce que l'application envoie, pour le vérifier dans les tests.
+class FakeRecurringApi implements RecurringApi {
+  FakeRecurringApi({List<RecurringCharge>? charges}) : charges = charges ?? <RecurringCharge>[];
+
+  List<RecurringCharge> charges;
+  final List<Map<String, dynamic>> created = [];
+  final List<Map<String, dynamic>> updates = [];
+  final List<PaidCall> paid = [];
+  final List<String> skippedIds = [];
+  final List<String> deletedIds = [];
+
+  RecurringCharge _replace(String id, RecurringCharge Function(RecurringCharge) change) {
+    final updated = change(charges.firstWhere((c) => c.id == id));
+    charges = [for (final c in charges) c.id == id ? updated : c];
+    return updated;
+  }
+
+  RecurringCharge _advance(RecurringCharge c) => RecurringCharge(
+        id: c.id,
+        name: c.name,
+        amount: c.amount,
+        frequency: c.frequency,
+        nextDueDate: DateTime(c.nextDueDate.year, c.nextDueDate.month + 1, c.nextDueDate.day),
+        isActive: c.frequency != ChargeFrequency.once,
+        category: c.category,
+      );
+
+  @override
+  Future<List<RecurringCharge>> list({bool includeInactive = false}) async =>
+      charges.where((c) => includeInactive || c.isActive).toList();
+
+  @override
+  Future<RecurringCharge> create(Map<String, dynamic> body) async {
+    created.add(body);
+    final charge = RecurringCharge(
+      id: 'new-${created.length}',
+      name: body['name'] as String,
+      amount: body['amount'] as String,
+      frequency: ChargeFrequency.fromApi(body['frequency'] as String),
+      nextDueDate: DateTime.parse(body['next_due_date'] as String),
+      isActive: true,
+      category: CategoryRef(id: body['category_id'] as String, code: null, name: 'Catégorie', isCommon: true),
+    );
+    charges = [...charges, charge];
+    return charge;
+  }
+
+  @override
+  Future<RecurringCharge> update(String id, Map<String, dynamic> changes) async {
+    updates.add({'id': id, ...changes});
+    return _replace(
+      id,
+      (c) => RecurringCharge(
+        id: c.id,
+        name: (changes['name'] as String?) ?? c.name,
+        amount: (changes['amount'] as String?) ?? c.amount,
+        frequency: changes['frequency'] == null ? c.frequency : ChargeFrequency.fromApi(changes['frequency'] as String),
+        nextDueDate:
+            changes['next_due_date'] == null ? c.nextDueDate : DateTime.parse(changes['next_due_date'] as String),
+        isActive: (changes['is_active'] as bool?) ?? c.isActive,
+        category: c.category,
+      ),
+    );
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    deletedIds.add(id);
+    charges = charges.where((c) => c.id != id).toList();
+  }
+
+  @override
+  Future<RecurringCharge> pay(String id, {required DateTime occurrenceDate, String? amount, DateTime? paidOn}) async {
+    paid.add(PaidCall(id, occurrenceDate, amount, paidOn));
+    return _replace(id, _advance);
+  }
+
+  @override
+  Future<RecurringCharge> skip(String id, {required DateTime occurrenceDate}) async {
+    skippedIds.add(id);
+    return _replace(id, _advance);
   }
 }
 
@@ -289,6 +407,7 @@ Widget buildTestApp({
   TransactionsApi? transactions,
   CategoriesApi? categories,
   DashboardApi? dashboard,
+  RecurringApi? recurring,
 }) {
   return ProviderScope(
     overrides: [
@@ -298,6 +417,7 @@ Widget buildTestApp({
       transactionsApiProvider.overrideWithValue(transactions ?? FakeTransactionsApi()),
       categoriesApiProvider.overrideWithValue(categories ?? FakeCategoriesApi()),
       dashboardApiProvider.overrideWithValue(dashboard ?? FakeDashboardApi()),
+      recurringApiProvider.overrideWithValue(recurring ?? FakeRecurringApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

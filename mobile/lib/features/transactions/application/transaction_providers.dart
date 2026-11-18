@@ -95,6 +95,16 @@ final transactionListProvider =
 
 /// Les actions qui MODIFIENT des opérations. Après chacune, tout ce qui en dépend est rechargé :
 /// le serveur recalcule le solde, l'écran n'invente rien.
+/// Recharge tout ce qui dépend des opérations et des charges : solde, tableau de bord, budget, listes.
+/// Appelée après chaque ajout, modification, suppression ou paiement.
+void refreshMoneyData(Ref ref) {
+  ref.invalidate(balanceProvider);
+  ref.invalidate(dashboardProvider);
+  ref.invalidate(currentDashboardProvider);
+  ref.invalidate(recentTransactionsProvider);
+  ref.invalidate(transactionListProvider);
+}
+
 class TransactionActions {
   TransactionActions(this._ref);
 
@@ -119,13 +129,7 @@ class TransactionActions {
     _refresh();
   }
 
-  void _refresh() {
-    _ref.invalidate(balanceProvider);
-    _ref.invalidate(dashboardProvider);
-    _ref.invalidate(currentDashboardProvider);
-    _ref.invalidate(recentTransactionsProvider);
-    _ref.invalidate(transactionListProvider);
-  }
+  void _refresh() => refreshMoneyData(_ref);
 }
 
 final transactionActionsProvider = Provider<TransactionActions>((ref) => TransactionActions(ref));

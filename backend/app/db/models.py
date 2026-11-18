@@ -2,6 +2,8 @@
 from app.modules.audit.models import AuditLog  # noqa: F401
 from app.modules.auth.models import PasswordResetToken, RefreshToken  # noqa: F401
 from app.modules.categories.models import Category  # noqa: F401
+from app.modules.goals.models import GoalContribution, SavingsGoal  # noqa: F401
 from app.modules.profiles.models import UserProfile  # noqa: F401
+from app.modules.recurring.models import RecurringCharge  # noqa: F401
 from app.modules.transactions.models import Transaction  # noqa: F401
 from app.modules.users.models import User  # noqa: F401
