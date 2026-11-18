@@ -170,6 +170,11 @@ class BudgetCard extends ConsumerWidget {
                 ),
                 style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
               ),
+            if (asDouble(budget.reserved) > 0)
+              Text(
+                t.budgetReservedLine(formatMoney(budget.reserved, currency, locale)),
+                style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
+              ),
           ],
         );
       case BudgetStatus.exhausted:

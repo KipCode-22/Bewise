@@ -9,6 +9,8 @@ import 'package:bewise/features/categories/data/categories_api.dart';
 import 'package:bewise/features/categories/data/category.dart';
 import 'package:bewise/features/dashboard/data/dashboard.dart';
 import 'package:bewise/features/dashboard/data/dashboard_api.dart';
+import 'package:bewise/features/goals/data/goals_api.dart';
+import 'package:bewise/features/goals/data/savings_goal.dart';
 import 'package:bewise/features/recurring/data/recurring_api.dart';
 import 'package:bewise/features/recurring/data/recurring_charge.dart';
 import 'package:bewise/features/profile/application/profile_controller.dart';
@@ -209,7 +211,7 @@ class FakeCategoriesApi implements CategoriesApi {
 
 
 /// Tableau de bord type : 5 000 dépensés (4 000 en alimentation, 1 000 en transport) et 50 000 reçus.
-Dashboard fakeDashboard({DateTime? month, BudgetStatus status = BudgetStatus.ok}) {
+Dashboard fakeDashboard({DateTime? month, BudgetStatus status = BudgetStatus.ok, String? reserved}) {
   final now = today();
   final shown = month ?? DateTime(now.year, now.month);
   final previous = DateTime(shown.year, shown.month - 1);
@@ -252,7 +254,8 @@ Dashboard fakeDashboard({DateTime? month, BudgetStatus status = BudgetStatus.ok}
       perDay: ok ? '9600' : null,
       daysLeft: ok ? 10 : null,
       chargesIncluded: true,
-      reservedIncluded: false,
+      reservedIncluded: reserved != null,
+      reserved: reserved ?? '0',
       chargesDue: '30000.00',
       chargesUntil: now.add(const Duration(days: 10)),
     ),
@@ -260,9 +263,12 @@ Dashboard fakeDashboard({DateTime? month, BudgetStatus status = BudgetStatus.ok}
 }
 
 class FakeDashboardApi implements DashboardApi {
-  FakeDashboardApi({this.status = BudgetStatus.ok});
+  FakeDashboardApi({this.status = BudgetStatus.ok, this.reserved});
 
   final BudgetStatus status;
+
+  /// Somme mise de côté pour les objectifs (null : le serveur ne les gère pas encore).
+  final String? reserved;
 
   /// Mois demandés, dans l'ordre : permet de vérifier la navigation et les rechargements.
   final List<String> requestedMonths = [];
@@ -270,7 +276,7 @@ class FakeDashboardApi implements DashboardApi {
   @override
   Future<Dashboard> fetch({required DateTime month}) async {
     requestedMonths.add(monthKey(month));
-    return fakeDashboard(month: month, status: status);
+    return fakeDashboard(month: month, status: status, reserved: reserved);
   }
 }
 
@@ -388,6 +394,140 @@ class FakeRecurringApi implements RecurringApi {
   }
 }
 
+
+SavingsGoal fakeGoal({
+  String id = 'g-1',
+  String name = 'Ordinateur',
+  String target = '300000.00',
+  String saved = '0.00',
+  GoalState state = GoalState.inProgress,
+  bool archived = false,
+  DateTime? deadline,
+  GoalPriority priority = GoalPriority.medium,
+  List<GoalContribution> contributions = const [],
+}) {
+  // Calculs réservés à la fausse API : le vrai mobile ne calcule jamais d'argent, c'est le serveur qui le fait.
+  final savedNumber = double.parse(saved);
+  final targetNumber = double.parse(target);
+  return SavingsGoal(
+    id: id,
+    name: name,
+    targetAmount: target,
+    deadline: deadline,
+    priority: priority,
+    isArchived: archived,
+    savedAmount: saved,
+    remainingAmount: (targetNumber - savedNumber).clamp(0, double.infinity).toStringAsFixed(2),
+    progressPct: targetNumber == 0 ? 0 : (savedNumber / targetNumber * 100).clamp(0, 100).toDouble(),
+    state: state,
+    contributions: contributions,
+  );
+}
+
+class ContributionCall {
+  const ContributionCall(this.id, this.kind, this.amount, this.idempotencyKey, this.contributedOn, this.note);
+
+  final String id;
+  final ContributionKind kind;
+  final String amount;
+  final String idempotencyKey;
+  final DateTime? contributedOn;
+  final String? note;
+}
+
+/// Faux objectifs en mémoire : enregistre ce que l'application envoie, pour le vérifier dans les tests.
+class FakeGoalsApi implements GoalsApi {
+  FakeGoalsApi({List<SavingsGoal>? goals}) : goals = goals ?? <SavingsGoal>[];
+
+  List<SavingsGoal> goals;
+  final List<Map<String, dynamic>> created = [];
+  final List<Map<String, dynamic>> updates = [];
+  final List<String> deletedIds = [];
+  final List<ContributionCall> calls = [];
+
+  SavingsGoal _byId(String id) => goals.firstWhere((g) => g.id == id);
+
+  void _replace(SavingsGoal updated) => goals = [for (final g in goals) g.id == updated.id ? updated : g];
+
+  @override
+  Future<List<SavingsGoal>> list({bool includeArchived = false}) async =>
+      goals.where((g) => includeArchived || !g.isArchived).toList();
+
+  @override
+  Future<SavingsGoal> get(String id) async => _byId(id);
+
+  @override
+  Future<SavingsGoal> create(Map<String, dynamic> body) async {
+    created.add(body);
+    final goal = fakeGoal(
+      id: 'new-${created.length}',
+      name: body['name'] as String,
+      target: body['target_amount'] as String,
+      priority: GoalPriority.fromApi((body['priority'] as String?) ?? 'MEDIUM'),
+      deadline: body['deadline'] == null ? null : DateTime.parse(body['deadline'] as String),
+    );
+    goals = [...goals, goal];
+    return goal;
+  }
+
+  @override
+  Future<SavingsGoal> update(String id, Map<String, dynamic> changes) async {
+    updates.add({'id': id, ...changes});
+    final g = _byId(id);
+    final updated = fakeGoal(
+      id: g.id,
+      name: (changes['name'] as String?) ?? g.name,
+      target: (changes['target_amount'] as String?) ?? g.targetAmount,
+      saved: g.savedAmount,
+      state: g.state,
+      archived: changes.containsKey('status') ? changes['status'] == 'ARCHIVED' : g.isArchived,
+      deadline: changes.containsKey('deadline')
+          ? (changes['deadline'] == null ? null : DateTime.parse(changes['deadline'] as String))
+          : g.deadline,
+      priority: changes['priority'] == null ? g.priority : GoalPriority.fromApi(changes['priority'] as String),
+      contributions: g.contributions,
+    );
+    _replace(updated);
+    return updated;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    deletedIds.add(id);
+    goals = goals.where((g) => g.id != id).toList();
+  }
+
+  @override
+  Future<SavingsGoal> contribute(
+    String id, {
+    required ContributionKind kind,
+    required String amount,
+    required String idempotencyKey,
+    DateTime? contributedOn,
+    String? note,
+  }) async {
+    calls.add(ContributionCall('c-${calls.length + 1}', kind, amount, idempotencyKey, contributedOn, note));
+    final g = _byId(id);
+    final delta = double.parse(amount) * (kind == ContributionKind.add ? 1 : -1);
+    final updated = fakeGoal(
+      id: g.id,
+      name: g.name,
+      target: g.targetAmount,
+      saved: (double.parse(g.savedAmount) + delta).toStringAsFixed(2),
+      state: g.state,
+      archived: g.isArchived,
+      deadline: g.deadline,
+      priority: g.priority,
+      contributions: [
+        GoalContribution(id: 'c-${calls.length}', kind: kind, amount: amount, contributedOn: contributedOn ?? today(), note: note),
+        ...g.contributions,
+      ],
+    );
+    _replace(updated);
+    return updated;
+  }
+}
+
 /// Profil déjà configuré : l'application démarre directement sur l'accueil.
 FakeProfileApi completedProfileApi() => FakeProfileApi()
   ..profile = Profile(
@@ -408,6 +548,7 @@ Widget buildTestApp({
   CategoriesApi? categories,
   DashboardApi? dashboard,
   RecurringApi? recurring,
+  GoalsApi? goals,
 }) {
   return ProviderScope(
     overrides: [
@@ -418,6 +559,7 @@ Widget buildTestApp({
       categoriesApiProvider.overrideWithValue(categories ?? FakeCategoriesApi()),
       dashboardApiProvider.overrideWithValue(dashboard ?? FakeDashboardApi()),
       recurringApiProvider.overrideWithValue(recurring ?? FakeRecurringApi()),
+      goalsApiProvider.overrideWithValue(goals ?? FakeGoalsApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

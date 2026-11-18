@@ -420,8 +420,8 @@ class AppStrings {
         'Available = balance − upcoming bills − reserved money. Per day = available ÷ days left, rounded down to stay prudent.',
       );
   String get budgetComing => _t(
-        "Bientôt, vos objectifs d'épargne seront pris en compte ici.",
-        'Soon, your savings goals will be taken into account here.',
+        "Bientôt, des alertes vous préviendront d'une échéance proche ou d'un budget qui s'épuise.",
+        'Soon, alerts will warn you of an upcoming bill or a budget running low.',
       );
 
   // Catégories
@@ -539,4 +539,102 @@ class AppStrings {
       _t("Charges déduites : $amount (jusqu'au $date)", 'Bills deducted: $amount (until $date)');
   String budgetUntil(String date) => _t("jusqu'au $date", 'until $date');
   String get manageCharges => _t('Gérer mes charges récurrentes', 'Manage recurring bills');
+
+  // ---------------------------------------------------------------- Objectifs d'épargne (étape 5B)
+  String get newGoal => _t('Nouvel objectif', 'New goal');
+  String get editGoalTitle => _t("Modifier l'objectif", 'Edit goal');
+  String get goalsEmptyTitle => _t("Aucun objectif pour l'instant", 'No goals yet');
+  String get goalsEmptyBody => _t(
+        "Fixez un objectif (ordinateur, scolarité, voyage…), mettez de l'argent de côté et suivez votre progression.",
+        'Set a goal (laptop, school fees, trip…), set money aside and follow your progress.',
+      );
+  String get goalsError => _t("Impossible de charger vos objectifs.", "Couldn't load your goals.");
+  String get goalsArchivedTitle => _t('Archivés', 'Archived');
+  String get goalReached => _t('Objectif atteint', 'Goal reached');
+  String get goalOverdue => _t('Échéance dépassée', 'Past its due date');
+  String get goalArchivedBadge => _t('Archivé', 'Archived');
+  String get goalNoDeadline => _t('Sans échéance', 'No deadline');
+  String goalSavedOf(String saved, String target) => _t('$saved sur $target', '$saved of $target');
+  String goalSavedNow(String amount) => _t('Actuellement mis de côté : $amount', 'Currently set aside: $amount');
+  String goalOf(String target) => _t('sur $target', 'of $target');
+  String goalDueOn(String date) => _t('Échéance : $date', 'Due: $date');
+  String goalEffort(String weekly, String monthly) => _t(
+        'Effort indicatif : $weekly par semaine ou $monthly par mois',
+        'Suggested effort: $weekly per week or $monthly per month',
+      );
+  String goalRemaining(String amount) => _t('Reste à mettre de côté : $amount', 'Left to set aside: $amount');
+  String get goalNameLabel => _t("Nom de l'objectif", 'Goal name');
+  String get goalNameHint => _t('Ordinateur, scolarité, voyage…', 'Laptop, school fees, trip…');
+  String get goalNameRequired => _t("Donnez un nom à l'objectif.", 'Give the goal a name.');
+  String get goalTargetLabel => _t('Montant à atteindre', 'Target amount');
+  String get goalDeadlineLabel => _t('Échéance (facultatif)', 'Deadline (optional)');
+  String get priorityTitle => _t('Priorité', 'Priority');
+  String priorityLabel(String code) {
+    switch (code) {
+      case 'LOW':
+        return _t('Basse', 'Low');
+      case 'HIGH':
+        return _t('Haute', 'High');
+      default:
+        return _t('Moyenne', 'Medium');
+    }
+  }
+
+  String get goalSaved => _t('Objectif enregistré', 'Goal saved');
+  String get goalDeleted => _t('Objectif supprimé', 'Goal deleted');
+  String get goalSetAsideDone => _t('Somme mise de côté', 'Money set aside');
+  String get goalWithdrawDone => _t('Somme retirée', 'Money withdrawn');
+  String get setAside => _t('Mettre de côté', 'Set aside');
+  String get withdrawAction => _t('Retirer', 'Withdraw');
+  String setAsideTitle(String name) => _t('Mettre de côté pour « $name »', 'Set aside for “$name”');
+  String withdrawTitle(String name) => _t('Retirer de « $name »', 'Withdraw from “$name”');
+  String get contributionNoteLabel => _t('Note (facultatif)', 'Note (optional)');
+  String get goalHistoryTitle => _t('Historique', 'History');
+  String get noContributions => _t("Aucune somme mise de côté pour l'instant.", 'Nothing set aside yet.');
+  String get contributionAddedLabel => _t('Mise de côté', 'Set aside');
+  String get contributionWithdrawLabel => _t('Retrait', 'Withdrawal');
+  String get goalVirtualNote => _t(
+        'Cet argent reste sur votre solde : il est seulement mis de côté et retranché de votre budget du jour.',
+        'This money stays in your balance: it is only set aside and deducted from your daily budget.',
+      );
+  String get archiveGoal => _t("Archiver l'objectif", 'Archive goal');
+  String get unarchiveGoal => _t("Réactiver l'objectif", 'Reactivate goal');
+  String get archiveConfirmTitle => _t('Archiver cet objectif ?', 'Archive this goal?');
+  String get archiveConfirmBody => _t(
+        "L'argent mis de côté sera libéré dans votre budget du jour. Si vous l'avez dépensé pour l'achat, enregistrez la dépense dans Transactions : elle réduira votre solde.",
+        'The money set aside will be released into your daily budget. If you spent it on the purchase, record the expense in Transactions: it will reduce your balance.',
+      );
+  String get deleteGoalTitle => _t('Supprimer cet objectif ?', 'Delete this goal?');
+  String get deleteGoalBody => _t(
+        'Les sommes mises de côté seront libérées dans votre budget du jour.',
+        'The money set aside will be released into your daily budget.',
+      );
+  String get withdrawTooMuch => _t(
+        "Vous ne pouvez pas retirer plus que la somme mise de côté.",
+        'You cannot withdraw more than what is set aside.',
+      );
+
+  String goalError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    switch (e.statusCode) {
+      case 404:
+        return _t("Cet objectif n'existe plus.", 'This goal no longer exists.');
+      case 409:
+        return _t(
+          "Cet objectif est archivé : réactivez-le pour mettre de l'argent de côté.",
+          'This goal is archived: reactivate it to set money aside.',
+        );
+      case 422:
+        return _t(
+          'Montant impossible : il dépasse votre solde disponible, ou la somme mise de côté pour un retrait.',
+          'Amount not possible: it exceeds your available balance, or the amount set aside for a withdrawal.',
+        );
+      default:
+        return errGeneric;
+    }
+  }
+
+  String budgetReservedLine(String amount) =>
+      _t('Mis de côté pour vos objectifs : $amount', 'Set aside for your goals: $amount');
+  String get manageGoals => _t('Gérer mes objectifs', 'Manage my goals');
 }

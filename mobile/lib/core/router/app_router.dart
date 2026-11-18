@@ -10,6 +10,10 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/budget/presentation/budget_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
+import '../../features/goals/data/savings_goal.dart';
+import '../../features/goals/presentation/goal_detail_screen.dart';
+import '../../features/goals/presentation/goal_form_screen.dart';
+import '../../features/goals/presentation/goals_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/more/presentation/coming_soon_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
@@ -50,6 +54,8 @@ abstract final class Routes {
   static const transactionEdit = '/transactions/edit';
   static const recurringNew = '/recurring/new';
   static const recurringEdit = '/recurring/edit';
+  static const goalNew = '/goals/new';
+  static const goalEdit = '/goals/edit';
 }
 
 /// Le routeur décide seul où envoyer l'utilisateur selon son état :
@@ -119,14 +125,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'recurring', builder: (context, state) => const RecurringChargesScreen()),
                 GoRoute(
                   path: 'goals',
-                  builder: (context, state) {
-                    final t = AppStrings.of(context);
-                    return ComingSoonScreen(
-                      title: t.savingsGoals,
-                      message: t.goalsSoon,
-                      icon: Icons.savings_outlined,
-                    );
-                  },
+                  builder: (context, state) => const GoalsScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      builder: (context, state) => GoalDetailScreen(goalId: state.pathParameters['id']!),
+                    ),
+                  ],
                 ),
                 GoRoute(
                   path: 'simulator',
@@ -174,6 +179,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [for (final tab in AppTab.values) StatefulShellBranch(routes: routesFor(tab))],
       ),
       // Les formulaires (plein écran, sans barre du bas) reçoivent leur contexte via `extra` ; sans lui (ex. lien direct), retour à la liste.
+      GoRoute(path: Routes.goalNew, builder: (context, state) => const GoalFormScreen()),
+      GoRoute(
+        path: Routes.goalEdit,
+        redirect: (context, state) => state.extra is SavingsGoal ? null : Routes.moreGoals,
+        builder: (context, state) => GoalFormScreen(existing: state.extra! as SavingsGoal),
+      ),
       GoRoute(path: Routes.recurringNew, builder: (context, state) => const RecurringChargeFormScreen()),
       GoRoute(
         path: Routes.recurringEdit,

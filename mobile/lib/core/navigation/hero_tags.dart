@@ -8,4 +8,5 @@ abstract final class HeroTags {
   static const transactions = 'fab-transactions';
   static const categories = 'fab-categories';
   static const recurring = 'fab-recurring';
+  static const goals = 'fab-goals';
 }
