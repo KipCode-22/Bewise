@@ -5,6 +5,8 @@ import 'package:bewise/core/utils/formatters.dart';
 import 'package:bewise/core/theme/app_theme.dart';
 import 'package:bewise/features/auth/data/auth_api.dart';
 import 'package:bewise/features/auth/data/auth_models.dart';
+import 'package:bewise/features/alerts/data/alerts_api.dart';
+import 'package:bewise/features/alerts/data/app_alert.dart';
 import 'package:bewise/features/categories/data/categories_api.dart';
 import 'package:bewise/features/categories/data/category.dart';
 import 'package:bewise/features/dashboard/data/dashboard.dart';
@@ -528,6 +530,48 @@ class FakeGoalsApi implements GoalsApi {
   }
 }
 
+
+AppAlert fakeAlert({
+  String key = 'charge_overdue:ch-1:2026-11-10',
+  String type = 'CHARGE_OVERDUE',
+  AlertSeverity severity = AlertSeverity.high,
+  String? name = 'Loyer',
+  String? amount = '50000.00',
+  int? days = 3,
+  List<AlertFactor>? factors,
+}) {
+  return AppAlert(
+    key: key,
+    type: type,
+    severity: severity,
+    subjectName: name,
+    amount: amount,
+    days: days,
+    factors: factors ??
+        const [
+          AlertFactor(code: 'amount', value: '50000.00', kind: 'money'),
+          AlertFactor(code: 'days_overdue', value: '3', kind: 'number'),
+        ],
+  );
+}
+
+/// Fausses alertes : les alertes masquées ne sont plus renvoyées, comme avec le vrai serveur.
+class FakeAlertsApi implements AlertsApi {
+  FakeAlertsApi({List<AppAlert>? alerts}) : alerts = alerts ?? <AppAlert>[];
+
+  List<AppAlert> alerts;
+  final List<String> dismissedKeys = [];
+
+  @override
+  Future<List<AppAlert>> list({bool includeDismissed = false}) async =>
+      alerts.where((a) => includeDismissed || !dismissedKeys.contains(a.key)).toList();
+
+  @override
+  Future<void> dismiss(String key) async {
+    if (!dismissedKeys.contains(key)) dismissedKeys.add(key);
+  }
+}
+
 /// Profil déjà configuré : l'application démarre directement sur l'accueil.
 FakeProfileApi completedProfileApi() => FakeProfileApi()
   ..profile = Profile(
@@ -549,6 +593,7 @@ Widget buildTestApp({
   DashboardApi? dashboard,
   RecurringApi? recurring,
   GoalsApi? goals,
+  AlertsApi? alerts,
 }) {
   return ProviderScope(
     overrides: [
@@ -560,6 +605,8 @@ Widget buildTestApp({
       dashboardApiProvider.overrideWithValue(dashboard ?? FakeDashboardApi()),
       recurringApiProvider.overrideWithValue(recurring ?? FakeRecurringApi()),
       goalsApiProvider.overrideWithValue(goals ?? FakeGoalsApi()),
+      // Par défaut, aucune alerte : l'accueil ne contacte jamais un vrai serveur dans les tests.
+      alertsApiProvider.overrideWithValue(alerts ?? FakeAlertsApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

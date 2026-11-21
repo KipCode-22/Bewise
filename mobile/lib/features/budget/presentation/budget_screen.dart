@@ -57,8 +57,12 @@ class BudgetScreen extends ConsumerWidget {
             icon: const Icon(Icons.savings_outlined),
             label: Text(t.manageGoals),
           ),
-          const SizedBox(height: 16),
-          Text(t.budgetComing, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => context.push(Routes.alerts),
+            icon: const Icon(Icons.notifications_outlined),
+            label: Text(t.viewAlerts),
+          ),
         ],
       );
     }

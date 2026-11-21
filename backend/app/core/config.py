@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "beWise API"
-    app_version: str = "0.7.0"
+    app_version: str = "0.8.0"
 
     # Driver "psycopg" (v3) pour PostgreSQL. L'URL réelle est fournie par docker-compose.
     database_url: str = "postgresql+psycopg://bewise:bewise@localhost:5432/bewise_db"

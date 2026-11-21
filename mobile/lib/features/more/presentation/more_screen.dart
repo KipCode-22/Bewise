@@ -106,15 +106,18 @@ class MoreScreen extends ConsumerWidget {
                 _Group(
                   children: [
                     _MoreTile(
+                      icon: Icons.notifications_outlined,
+                      label: t.alerts,
+                      onTap: () => context.push(Routes.alerts),
+                    ),
+                    _MoreTile(
                       icon: Icons.event_repeat_outlined,
                       label: t.recurringCharges,
-                      soon: true,
                       onTap: () => context.push(Routes.moreRecurring),
                     ),
                     _MoreTile(
                       icon: Icons.savings_outlined,
                       label: t.savingsGoals,
-                      soon: true,
                       onTap: () => context.push(Routes.moreGoals),
                     ),
                     _MoreTile(

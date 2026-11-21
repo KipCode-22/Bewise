@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/diamond_pattern.dart';
+import '../../alerts/application/alerts_providers.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../dashboard/application/dashboard_providers.dart';
 import '../../dashboard/presentation/dashboard_section.dart';
@@ -34,6 +35,7 @@ class HomeScreen extends ConsumerWidget {
     final user = ref.watch(authControllerProvider).value;
     final profile = ref.watch(profileControllerProvider).value;
     final balance = ref.watch(balanceProvider).value;
+    final alertCount = ref.watch(alertCountProvider);
 
     Future<void> refresh() async {
       ref.invalidate(balanceProvider);
@@ -67,6 +69,16 @@ class HomeScreen extends ConsumerWidget {
                       const BrandMark(size: 40),
                       const SizedBox(width: 10),
                       Wordmark(size: 26, color: scheme.onSurface, accent: scheme.primary),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: t.alerts,
+                        onPressed: () => context.push(Routes.alerts),
+                        icon: Badge(
+                          label: Text('$alertCount'),
+                          isLabelVisible: alertCount > 0,
+                          child: const Icon(Icons.notifications_outlined),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 28),

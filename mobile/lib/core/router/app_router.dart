@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/alerts/presentation/alerts_screen.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
@@ -54,6 +55,7 @@ abstract final class Routes {
   static const transactionEdit = '/transactions/edit';
   static const recurringNew = '/recurring/new';
   static const recurringEdit = '/recurring/edit';
+  static const alerts = '/alerts';
   static const goalNew = '/goals/new';
   static const goalEdit = '/goals/edit';
 }
@@ -179,6 +181,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [for (final tab in AppTab.values) StatefulShellBranch(routes: routesFor(tab))],
       ),
       // Les formulaires (plein écran, sans barre du bas) reçoivent leur contexte via `extra` ; sans lui (ex. lien direct), retour à la liste.
+      GoRoute(path: Routes.alerts, builder: (context, state) => const AlertsScreen()),
       GoRoute(path: Routes.goalNew, builder: (context, state) => const GoalFormScreen()),
       GoRoute(
         path: Routes.goalEdit,

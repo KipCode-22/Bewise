@@ -375,14 +375,6 @@ class AppStrings {
         "Pour l'instant, beWise gère un seul portefeuille : tout votre argent est additionné dans votre solde. Plusieurs portefeuilles (espèces, Mobile Money, banque) viendront plus tard.",
         'For now, beWise manages a single wallet: all your money is added up in your balance. Several wallets (cash, mobile money, bank) will come later.',
       );
-  String get recurringSoon => _t(
-        'Ajoutez vos charges régulières (loyer, abonnements…) : elles seront retranchées de votre budget du jour.',
-        'Add your regular bills (rent, subscriptions…): they will be deducted from your daily budget.',
-      );
-  String get goalsSoon => _t(
-        "Fixez-vous un objectif d'épargne et suivez votre progression.",
-        'Set a savings goal and follow your progress.',
-      );
   String get simulatorSoon => _t(
         'Testez l\'effet d\'un achat sur votre budget avant de le faire.',
         'Test the effect of a purchase on your budget before making it.',
@@ -419,11 +411,6 @@ class AppStrings {
         "Disponible = solde − charges à venir − sommes réservées. Par jour = disponible ÷ jours restants, arrondi à l'unité inférieure par prudence.",
         'Available = balance − upcoming bills − reserved money. Per day = available ÷ days left, rounded down to stay prudent.',
       );
-  String get budgetComing => _t(
-        "Bientôt, des alertes vous préviendront d'une échéance proche ou d'un budget qui s'épuise.",
-        'Soon, alerts will warn you of an upcoming bill or a budget running low.',
-      );
-
   // Catégories
   String get addCategory => _t('Ajouter une catégorie', 'Add a category');
   String get newCategoryTitle => _t('Nouvelle catégorie', 'New category');
@@ -637,4 +624,106 @@ class AppStrings {
   String budgetReservedLine(String amount) =>
       _t('Mis de côté pour vos objectifs : $amount', 'Set aside for your goals: $amount');
   String get manageGoals => _t('Gérer mes objectifs', 'Manage my goals');
+
+  // ---------------------------------------------------------------- Alertes (étape 5C)
+  String get alerts => _t('Alertes', 'Alerts');
+  String get alertsEmptyTitle => _t('Aucune alerte', 'No alerts');
+  String get alertsEmptyBody => _t(
+        "Tout est en ordre : votre budget, vos charges et vos objectifs n'appellent aucune action.",
+        'All good: your budget, bills and goals need no action right now.',
+      );
+  String get alertsError => _t("Impossible de charger vos alertes.", "Couldn't load your alerts.");
+  String get alertsNote => _t(
+        "Ces alertes sont calculées à partir de vos données : elles disparaissent d'elles-mêmes quand la situation change.",
+        'These alerts are worked out from your data: they go away on their own when things change.',
+      );
+  String get whyAlert => _t('Pourquoi cette alerte ?', 'Why this alert?');
+  String get dismissAlert => _t('Ignorer', 'Dismiss');
+  String get seeDetails => _t('Voir', 'View');
+  String get viewAlerts => _t('Voir mes alertes', 'View my alerts');
+
+  String alertTitle(String type) {
+    switch (type) {
+      case 'BUDGET_EXHAUSTED':
+        return _t('Budget épuisé', 'Budget used up');
+      case 'BUDGET_LOW':
+        return _t('Budget serré', 'Tight budget');
+      case 'CHARGE_OVERDUE':
+        return _t('Charge en retard', 'Overdue bill');
+      case 'CHARGE_DUE_SOON':
+        return _t('Charge à payer bientôt', 'Bill due soon');
+      case 'GOAL_OVERDUE':
+        return _t('Échéance dépassée', 'Goal past its due date');
+      case 'GOAL_AT_RISK':
+        return _t('Objectif à risque', 'Goal at risk');
+      default:
+        return _t('Alerte', 'Alert');
+    }
+  }
+
+  String alertBudgetExhausted(String available) => _t(
+        "Il vous reste $available à dépenser avant votre prochain revenu, une fois vos charges et vos sommes mises de côté retirées. Évitez toute dépense qui n'est pas essentielle.",
+        'You have $available left to spend before your next income, after your bills and money set aside. Avoid any non-essential spending.',
+      );
+  String alertBudgetLow(String perDay, String average) => _t(
+        'Votre budget du jour est de $perDay, soit moins de la moitié de ce que vous dépensez en moyenne ($average par jour).',
+        'Your daily budget is $perDay, less than half of what you spend on average ($average a day).',
+      );
+  String alertChargeOverdue(String name, String amount, int days) => _en
+      ? '“$name” ($amount) was due ${days == 1 ? '1 day' : '$days days'} ago.'
+      : '« $name » ($amount) devait être payée il y a ${days == 1 ? '1 jour' : '$days jours'}.';
+  String alertChargeDueSoon(String name, String amount, int days) => _en
+      ? (days == 0
+          ? '“$name” ($amount) is due today.'
+          : '“$name” ($amount) is due in ${days == 1 ? '1 day' : '$days days'}.')
+      : (days == 0
+          ? '« $name » ($amount) est à payer aujourd\'hui.'
+          : '« $name » ($amount) est à payer dans ${days == 1 ? '1 jour' : '$days jours'}.');
+  String alertGoalOverdue(String name, String remaining) => _t(
+        "L'objectif « $name » n'est pas atteint : il reste $remaining à mettre de côté.",
+        'The goal “$name” was not reached: $remaining is still to be set aside.',
+      );
+  String alertGoalAtRisk(String name, int days, String progress) => _en
+      ? 'Only ${days == 1 ? '1 day' : '$days days'} left for “$name”, and just $progress of the target is reached.'
+      : 'Plus que ${days == 1 ? '1 jour' : '$days jours'} pour « $name », et seulement $progress de la cible est atteinte.';
+
+  /// Intitulé d'un « facteur » : un chiffre qui a déclenché l'alerte.
+  String factorLabel(String code) {
+    switch (code) {
+      case 'balance':
+        return _t('Solde', 'Balance');
+      case 'charges_due':
+        return _t('Charges à venir', 'Upcoming bills');
+      case 'reserved':
+        return _t('Mis de côté', 'Set aside');
+      case 'available':
+        return _t('Disponible', 'Available');
+      case 'days_left':
+        return _t('Jours restants', 'Days left');
+      case 'per_day':
+        return _t('Budget du jour', 'Daily budget');
+      case 'average_daily_expense':
+        return _t('Dépense moyenne par jour', 'Average spending per day');
+      case 'amount':
+        return _t('Montant', 'Amount');
+      case 'due_date':
+        return _t('Échéance', 'Due date');
+      case 'days_overdue':
+        return _t('Jours de retard', 'Days overdue');
+      case 'days_until':
+        return _t("Jours avant l'échéance", 'Days until due');
+      case 'target':
+        return _t('Montant visé', 'Target');
+      case 'saved':
+        return _t('Déjà épargné', 'Saved so far');
+      case 'remaining':
+        return _t('Reste à épargner', 'Left to save');
+      case 'deadline':
+        return _t("Date limite", 'Deadline');
+      case 'progress':
+        return _t('Progression', 'Progress');
+      default:
+        return code;
+    }
+  }
 }

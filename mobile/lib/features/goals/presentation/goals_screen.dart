@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../shared/widgets/category_icon.dart';
 
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/navigation/hero_tags.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/flow_type.dart';
+import '../../../shared/widgets/category_icon.dart';
 import '../../transactions/application/transaction_providers.dart';
 import '../application/goals_providers.dart';
 import '../data/savings_goal.dart';
