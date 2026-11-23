@@ -121,6 +121,7 @@ class Balance {
     required this.balance,
     required this.incomeExpected,
     this.openingBalanceDate,
+    this.debtFlow = '0',
   });
 
   final String currency;
@@ -130,6 +131,10 @@ class Balance {
   final String expense;
   final String balance;
   final String incomeExpected;
+
+  /// Effet net des dettes et créances sur le solde (emprunté − prêté − remboursements versés + reçus).
+  /// Ni un revenu ni une dépense : il n'apparaît pas dans les totaux du mois.
+  final String debtFlow;
 
   bool get hasExpectedIncome => (double.tryParse(incomeExpected) ?? 0) > 0;
 
@@ -143,6 +148,7 @@ class Balance {
       expense: json['expense'].toString(),
       balance: json['balance'].toString(),
       incomeExpected: json['income_expected'].toString(),
+      debtFlow: json['debt_flow']?.toString() ?? '0',
     );
   }
 }

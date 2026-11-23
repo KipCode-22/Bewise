@@ -1,3 +1,4 @@
+import '../../debts/data/debt.dart';
 import '../../transactions/data/transaction.dart';
 
 /// Les montants restent du TEXTE (comme dans l'API). Ils ne sont convertis en nombre que pour
@@ -124,6 +125,8 @@ class BudgetEstimate {
     required this.reservedIncluded,
     this.chargesDue = '0',
     this.reserved = '0',
+    this.debtsDue = '0',
+    this.debtsIncluded = false,
     this.chargesUntil,
     this.perDay,
     this.daysLeft,
@@ -145,6 +148,10 @@ class BudgetEstimate {
 
   /// Somme mise de côté pour les objectifs actifs : déjà retranchée du disponible.
   final String reserved;
+
+  /// Échéances de DETTES à verser avant `chargesUntil` (retards compris). Les créances n'y sont jamais.
+  final String debtsDue;
+  final bool debtsIncluded;
   final DateTime? chargesUntil;
 
   factory BudgetEstimate.fromJson(Map<String, dynamic> json) {
@@ -160,6 +167,8 @@ class BudgetEstimate {
       reservedIncluded: assumptions['reserved_included'] as bool? ?? false,
       chargesDue: assumptions['charges_due']?.toString() ?? '0',
       reserved: assumptions['reserved']?.toString() ?? '0',
+      debtsDue: assumptions['debts_due']?.toString() ?? '0',
+      debtsIncluded: assumptions['debts_included'] as bool? ?? false,
       chargesUntil: assumptions['charges_until'] == null ? null : DateTime.parse(assumptions['charges_until'] as String),
     );
   }
@@ -175,6 +184,7 @@ class Dashboard {
     required this.categories,
     required this.daily,
     required this.budget,
+    this.debts = DebtsSummary.empty,
   });
 
   final String currency;
@@ -187,6 +197,9 @@ class Dashboard {
   final List<CategoryShare> categories;
   final List<DailyPoint> daily;
   final BudgetEstimate budget;
+
+  /// À rembourser / à recevoir. Le « à recevoir » n'est jamais compté comme de l'argent disponible.
+  final DebtsSummary debts;
 
   factory Dashboard.fromJson(Map<String, dynamic> json) => Dashboard(
         currency: json['currency'] as String,
@@ -201,5 +214,8 @@ class Dashboard {
             .map((item) => DailyPoint.fromJson(item as Map<String, dynamic>))
             .toList(),
         budget: BudgetEstimate.fromJson(json['budget'] as Map<String, dynamic>),
+        debts: json['debts'] == null
+            ? DebtsSummary.empty
+            : DebtsSummary.fromJson(json['debts'] as Map<String, dynamic>),
       );
 }

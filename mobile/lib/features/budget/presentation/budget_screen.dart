@@ -12,7 +12,7 @@ import '../../dashboard/data/dashboard.dart';
 import '../../dashboard/presentation/dashboard_section.dart';
 
 /// Onglet Budget : le budget du jour en détail, avec ce qui entre (ou pas encore) dans le calcul.
-/// L'étape 5 y ajoutera les charges récurrentes et les objectifs d'épargne.
+/// Charges récurrentes, échéances de dettes et objectifs d'épargne y sont détaillés.
 class BudgetScreen extends ConsumerWidget {
   const BudgetScreen({super.key});
 
@@ -50,6 +50,12 @@ class BudgetScreen extends ConsumerWidget {
             onPressed: () => context.go(Routes.moreRecurring),
             icon: const Icon(Icons.event_repeat_outlined),
             label: Text(t.manageCharges),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => context.go(Routes.moreDebts),
+            icon: const Icon(Icons.handshake_outlined),
+            label: Text(t.manageDebts),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -151,6 +157,7 @@ class _HowItWorks extends StatelessWidget {
                 style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
+          if (budget.debtsIncluded) row(t.budgetDebts, formatMoney(budget.debtsDue, currency, locale)),
           row(
             t.budgetReserved,
             budget.reservedIncluded ? formatMoney(budget.reserved, currency, locale) : t.notYetManaged,

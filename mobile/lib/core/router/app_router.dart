@@ -11,6 +11,12 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/budget/presentation/budget_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
+import '../../features/debts/data/debt.dart';
+import '../../features/debts/presentation/debt_detail_screen.dart';
+import '../../features/debts/presentation/debt_form_screen.dart';
+import '../../features/debts/presentation/debt_strategy_screen.dart';
+import '../../features/debts/presentation/debts_question_screen.dart';
+import '../../features/debts/presentation/debts_screen.dart';
 import '../../features/goals/data/savings_goal.dart';
 import '../../features/goals/presentation/goal_detail_screen.dart';
 import '../../features/goals/presentation/goal_form_screen.dart';
@@ -49,6 +55,8 @@ abstract final class Routes {
   static const moreCategories = '/more/categories';
   static const moreRecurring = '/more/recurring';
   static const moreGoals = '/more/goals';
+  static const moreDebts = '/more/debts';
+  static const moreDebtStrategy = '/more/debts/strategy';
   static const moreSimulator = '/more/simulator';
   static const moreAdmin = '/more/admin';
   static const transactionNew = '/transactions/new';
@@ -58,12 +66,16 @@ abstract final class Routes {
   static const alerts = '/alerts';
   static const goalNew = '/goals/new';
   static const goalEdit = '/goals/edit';
+  static const debtNew = '/debts/new';
+  static const debtEdit = '/debts/edit';
+  static const debtsQuestion = '/debts-question';
 }
 
 /// Le routeur décide seul où envoyer l'utilisateur selon son état :
 ///   session en cours de vérification -> écran de démarrage
 ///   déconnecté                       -> écrans publics (connexion, inscription...)
 ///   connecté, profil incomplet       -> onboarding
+///   question des emprunts sans réponse -> « Avez-vous des emprunts en cours ? » (une seule fois)
 ///   connecté, profil complet         -> accueil (barre du bas : un onglet = une pile d'écrans)
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -93,8 +105,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       return location == Routes.onboarding ? null : Routes.onboarding;
     }
 
-    final isTransitional =
-        location == Routes.splash || location == Routes.onboarding || publicRoutes.contains(location);
+    // Première utilisation (et comptes créés avant l'étape 6) : on demande une fois s'il y a des emprunts en cours.
+    // Le formulaire de création reste accessible : répondre « oui » l'ouvre.
+    if (!profile.value!.debtsQuestionAnswered) {
+      return location == Routes.debtsQuestion || location == Routes.debtNew ? null : Routes.debtsQuestion;
+    }
+
+    final isTransitional = location == Routes.splash ||
+        location == Routes.onboarding ||
+        location == Routes.debtsQuestion ||
+        publicRoutes.contains(location);
     return isTransitional ? Routes.home : null;
   }
 
@@ -132,6 +152,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                     GoRoute(
                       path: ':id',
                       builder: (context, state) => GoalDetailScreen(goalId: state.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'debts',
+                  builder: (context, state) => const DebtsScreen(),
+                  routes: [
+                    // Route fixe AVANT « :id » : sinon « strategy » serait lu comme un identifiant.
+                    GoRoute(path: 'strategy', builder: (context, state) => const DebtStrategyScreen()),
+                    GoRoute(
+                      path: ':id',
+                      builder: (context, state) => DebtDetailScreen(debtId: state.pathParameters['id']!),
                     ),
                   ],
                 ),
@@ -176,6 +208,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.forgotPassword, builder: (context, state) => const ForgotPasswordScreen()),
       GoRoute(path: Routes.resetPassword, builder: (context, state) => const ResetPasswordScreen()),
       GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
+      GoRoute(path: Routes.debtsQuestion, builder: (context, state) => const DebtsQuestionScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => MainShell(navigationShell: navigationShell),
         branches: [for (final tab in AppTab.values) StatefulShellBranch(routes: routesFor(tab))],
@@ -187,6 +220,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.goalEdit,
         redirect: (context, state) => state.extra is SavingsGoal ? null : Routes.moreGoals,
         builder: (context, state) => GoalFormScreen(existing: state.extra! as SavingsGoal),
+      ),
+      GoRoute(
+        path: Routes.debtNew,
+        builder: (context, state) =>
+            DebtFormScreen(args: state.extra is DebtFormArgs ? state.extra! as DebtFormArgs : const DebtFormArgs()),
+      ),
+      GoRoute(
+        path: Routes.debtEdit,
+        redirect: (context, state) => state.extra is Debt ? null : Routes.moreDebts,
+        builder: (context, state) => DebtFormScreen(existing: state.extra! as Debt),
       ),
       GoRoute(path: Routes.recurringNew, builder: (context, state) => const RecurringChargeFormScreen()),
       GoRoute(

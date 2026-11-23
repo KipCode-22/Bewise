@@ -408,8 +408,8 @@ class AppStrings {
   String get budgetDaysRow => _t('Jours restants', 'Days left');
   String get budgetPerDayRow => _t('Par jour', 'Per day');
   String get budgetFormula => _t(
-        "Disponible = solde − charges à venir − sommes réservées. Par jour = disponible ÷ jours restants, arrondi à l'unité inférieure par prudence.",
-        'Available = balance − upcoming bills − reserved money. Per day = available ÷ days left, rounded down to stay prudent.',
+        "Disponible = solde − charges à venir − échéances de dettes − sommes réservées. Par jour = disponible ÷ jours restants, arrondi à l'unité inférieure par prudence. L'argent prêté n'est compté qu'une fois rendu.",
+        'Available = balance − upcoming bills − debt payments − reserved money. Per day = available ÷ days left, rounded down to stay prudent. Money you lent only counts once paid back.',
       );
   // Catégories
   String get addCategory => _t('Ajouter une catégorie', 'Add a category');
@@ -656,6 +656,14 @@ class AppStrings {
         return _t('Échéance dépassée', 'Goal past its due date');
       case 'GOAL_AT_RISK':
         return _t('Objectif à risque', 'Goal at risk');
+      case 'DEBT_OVERDUE':
+        return _t('Remboursement en retard', 'Overdue repayment');
+      case 'DEBT_DUE_SOON':
+        return _t('Remboursement à venir', 'Repayment due soon');
+      case 'RECEIVABLE_OVERDUE':
+        return _t('On tarde à vous rembourser', 'Late repayment to you');
+      case 'RECEIVABLE_DUE_SOON':
+        return _t('Remboursement attendu bientôt', 'Repayment expected soon');
       default:
         return _t('Alerte', 'Alert');
     }
@@ -688,12 +696,18 @@ class AppStrings {
       : 'Plus que ${days == 1 ? '1 jour' : '$days jours'} pour « $name », et seulement $progress de la cible est atteinte.';
 
   /// Intitulé d'un « facteur » : un chiffre qui a déclenché l'alerte.
-  String factorLabel(String code) {
+  String factorLabel(String code, {String? alertType}) {
+    if (code == 'remaining' && (alertType ?? '').startsWith('DEBT_')) return debtRemainingLabel;
+    if (code == 'remaining' && (alertType ?? '').startsWith('RECEIVABLE_')) return lentRemainingLabel;
     switch (code) {
       case 'balance':
         return _t('Solde', 'Balance');
       case 'charges_due':
         return _t('Charges à venir', 'Upcoming bills');
+      case 'debts_due':
+        return _t('Échéances de dettes', 'Debt payments');
+      case 'overdue_amount':
+        return _t('Montant en retard', 'Overdue amount');
       case 'reserved':
         return _t('Mis de côté', 'Set aside');
       case 'available':
@@ -726,4 +740,319 @@ class AppStrings {
         return code;
     }
   }
+
+  // ---------------------------------------------------------------- Dettes et créances (étape 6B)
+  String _daysText(int days) => _en ? (days == 1 ? '1 day' : '$days days') : (days == 1 ? '1 jour' : '$days jours');
+
+  String get debtsTitle => _t('Dettes et créances', 'Debts and loans');
+  String get debtsTabOwed => _t('À rembourser', 'To repay');
+  String get debtsTabLent => _t('À recevoir', 'To collect');
+  String get debtsError => _t('Impossible de charger vos dettes.', "Couldn't load your debts.");
+  String get debtsOwedEmptyTitle => _t('Aucune dette enregistrée', 'No debts recorded');
+  String get debtsOwedEmptyBody => _t(
+        'Ajoutez un emprunt (proche, banque, microfinance…) : ses échéances seront retranchées de votre budget du jour et vous serez prévenu avant chaque date.',
+        'Add a loan (family, bank, microfinance…): its payments will be deducted from your daily budget and you will be reminded before each date.',
+      );
+  String get debtsLentEmptyTitle => _t('Aucun prêt enregistré', 'No money lent');
+  String get debtsLentEmptyBody => _t(
+        "Notez l'argent que vous avez prêté pour savoir qui doit vous rembourser, et quand. Il n'est jamais compté comme de l'argent disponible.",
+        'Write down the money you lent to know who has to pay you back, and when. It is never counted as available money.',
+      );
+  String get debtsSettledTitle => _t('Soldées', 'Settled');
+  String get newDebt => _t('Nouvelle dette', 'New debt');
+  String get newLoan => _t('Nouveau prêt', 'New loan');
+  String get editDebtTitle => _t('Modifier la dette', 'Edit debt');
+  String get editLoanTitle => _t('Modifier le prêt', 'Edit loan');
+  String debtsOwedTotal(String amount) => _t('Reste à rembourser : $amount', 'Left to repay: $amount');
+  String debtsLentTotal(String amount) => _t('Reste à recevoir : $amount', 'Left to collect: $amount');
+  String debtsOverdueLine(String amount) => _t('Dont en retard : $amount', 'Of which overdue: $amount');
+
+  String debtStatusLabel(String code) {
+    switch (code) {
+      case 'OVERDUE':
+        return _t('En retard', 'Overdue');
+      case 'SETTLED':
+        return _t('Soldée', 'Settled');
+      default:
+        return _t('En cours', 'Ongoing');
+    }
+  }
+
+  String counterpartyTypeLabel(String code) {
+    switch (code) {
+      case 'INDIVIDUAL':
+        return _t('Particulier', 'Individual');
+      case 'BANK':
+        return _t('Banque', 'Bank');
+      case 'MICROFINANCE':
+        return _t('Microfinance', 'Microfinance');
+      default:
+        return _t('Autre', 'Other');
+    }
+  }
+
+  String repaymentModeLabel(String code) {
+    switch (code) {
+      case 'LUMP_SUM':
+        return _t('En une fois', 'In one go');
+      case 'INSTALLMENTS':
+        return _t('Par échéances', 'In installments');
+      default:
+        return _t('Souple', 'Flexible');
+    }
+  }
+
+  String repaymentModeHint(String code) {
+    switch (code) {
+      case 'LUMP_SUM':
+        return _t('Tout est rendu à une date limite.', 'Everything is paid back by a deadline.');
+      case 'INSTALLMENTS':
+        return _t(
+          'Des échéances régulières (générées) ou saisies une par une.',
+          'Regular installments (generated) or entered one by one.',
+        );
+      default:
+        return _t('Quand c\'est possible, avec ou sans date limite.', 'Whenever possible, with or without a deadline.');
+    }
+  }
+
+  String debtRemainingOf(String remaining, String principal) =>
+      _t('Reste $remaining sur $principal', '$remaining left of $principal');
+  String debtNextDue(String amount, String date) =>
+      _t('Prochaine échéance : $amount le $date', 'Next payment: $amount on $date');
+  String get debtNoDeadline => _t('Sans date limite', 'No deadline');
+  String get repaymentStrategies => _t('Stratégies de remboursement', 'Repayment strategies');
+
+  // Détail
+  String get debtRemainingLabel => _t('Reste à rembourser', 'Left to repay');
+  String get lentRemainingLabel => _t('Reste à recevoir', 'Left to collect');
+  String debtPrincipalOf(String amount) => _t('sur $amount empruntés', 'of $amount borrowed');
+  String lentPrincipalOf(String amount) => _t('sur $amount prêtés', 'of $amount lent');
+  String debtBorrowedOn(String date) => _t('Emprunté le $date', 'Borrowed on $date');
+  String lentOn(String date) => _t('Prêté le $date', 'Lent on $date');
+  String debtDueOn(String date) => _t('Date limite : $date', 'Deadline: $date');
+  String debtRate(String rate) => _t('Taux : $rate par an (intérêts simples)', 'Rate: $rate a year (simple interest)');
+  String debtInterestPaid(String amount) => _t('Intérêts payés : $amount', 'Interest paid: $amount');
+  String lentInterestReceived(String amount) => _t('Intérêts reçus : $amount', 'Interest received: $amount');
+  String debtExpectedInterest(String amount) =>
+      _t('Intérêts prévus (estimation) : $amount', 'Expected interest (estimate): $amount');
+  String debtOverdueBy(String amount, int days) =>
+      _t('En retard : $amount depuis ${_daysText(days)}', 'Overdue: $amount for ${_daysText(days)}');
+  String debtRepaidBefore(String amount) =>
+      _t('Déjà remboursé avant le suivi : $amount', 'Repaid before tracking: $amount');
+  String get debtNotInBalanceNote => _t(
+        'Antérieur à votre solde de départ : ce montant y était déjà compris. Seuls les remboursements modifient votre solde.',
+        'Older than your starting balance: this amount was already included in it. Only repayments change your balance.',
+      );
+  String get debtSeparationNote => _t(
+        'Un remboursement n\'est pas une dépense : il réduit votre solde sans fausser vos dépenses par catégorie. Les intérêts sont suivis à part.',
+        'A repayment is not an expense: it reduces your balance without skewing your spending by category. Interest is tracked separately.',
+      );
+  String get lentSeparationNote => _t(
+        "Un remboursement reçu n'est pas un revenu : il augmente votre solde sans fausser vos revenus. Cet argent n'est compté qu'une fois reçu.",
+        'A repayment received is not income: it raises your balance without skewing your income. This money only counts once received.',
+      );
+  String get recordRepayment => _t('Enregistrer un remboursement', 'Record a repayment');
+  String get recordRepaymentReceived => _t('Enregistrer un remboursement reçu', 'Record a repayment received');
+  String get debtScheduleTitle => _t('Échéancier', 'Schedule');
+  String installmentLabel(int seq) => _t('Échéance $seq', 'Installment $seq');
+  String installmentStateLabel(String code) {
+    switch (code) {
+      case 'PAID':
+        return _t('Payée', 'Paid');
+      case 'PARTIAL':
+        return _t('En partie payée', 'Partly paid');
+      case 'LATE':
+        return _t('En retard', 'Late');
+      default:
+        return _t('À venir', 'Upcoming');
+    }
+  }
+
+  String installmentAlreadyPaid(String amount) => _t('Déjà versé : $amount', 'Already paid: $amount');
+  String get debtHistoryTitle => _t('Historique des remboursements', 'Repayment history');
+  String get noDebtPayments => _t("Aucun remboursement pour l'instant.", 'No repayments yet.');
+  String paymentSplit(String capital, String interest) =>
+      _t('Capital $capital · intérêts $interest', 'Principal $capital · interest $interest');
+  String get cancelPayment => _t('Annuler ce remboursement', 'Cancel this repayment');
+  String get cancelPaymentTitle => _t('Annuler ce remboursement ?', 'Cancel this repayment?');
+  String get cancelPaymentBody => _t(
+        'Le reste à payer et votre solde seront recalculés.',
+        'What is left and your balance will be recalculated.',
+      );
+  String get cancelPaymentAction => _t('Annuler le remboursement', 'Cancel repayment');
+  String get paymentCancelled => _t('Remboursement annulé', 'Repayment cancelled');
+  String get similarChargesTitle => _t('Attention au double comptage', 'Watch out for double counting');
+  String similarChargesBody(String names) => _t(
+        'Vous avez aussi une charge récurrente « Remboursements » ($names). Si elle correspond à cette dette, supprimez-la : sinon la même mensualité serait retranchée deux fois de votre budget.',
+        'You also have a recurring “Debt repayments” bill ($names). If it is the same loan, delete it: otherwise the same payment would be deducted twice from your budget.',
+      );
+  String get viewRecurringCharges => _t('Voir mes charges récurrentes', 'View recurring bills');
+  String get deleteDebtTitle => _t('Supprimer cette dette ?', 'Delete this debt?');
+  String get deleteLoanTitle => _t('Supprimer ce prêt ?', 'Delete this loan?');
+  String get deleteDebtBody => _t(
+        'Le montant et ses remboursements cesseront de compter dans votre solde, votre budget et vos alertes.',
+        'The amount and its repayments will stop counting in your balance, budget and alerts.',
+      );
+  String get debtDeleted => _t('Dette supprimée', 'Debt deleted');
+  String get loanDeleted => _t('Prêt supprimé', 'Loan deleted');
+  String get debtSaved => _t('Dette enregistrée', 'Debt saved');
+  String get loanSaved => _t('Prêt enregistré', 'Loan saved');
+  String get repaymentRecorded => _t('Remboursement enregistré', 'Repayment recorded');
+
+  String debtError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    switch (e.statusCode) {
+      case 404:
+        return _t("Cette dette n'existe plus.", 'This debt no longer exists.');
+      case 409:
+        return _t('Elle est déjà soldée.', 'It is already settled.');
+      case 422:
+        return _t(
+          "Informations impossibles : vérifiez les dates et les montants (le capital versé ne peut pas dépasser le reste, l'échéancier doit couvrir le capital).",
+          'Not possible: check the dates and amounts (principal paid cannot exceed what is left, the schedule must cover the principal).',
+        );
+      default:
+        return errGeneric;
+    }
+  }
+
+  // Formulaire
+  String get debtDirectionTitle => _t("De quoi s'agit-il ?", 'What is it?');
+  String get directionOwedOption => _t('Je dois rembourser', 'I have to repay');
+  String get directionLentOption => _t("On me doit (j'ai prêté)", 'I am owed (I lent money)');
+  String get counterpartyOwedLabel => _t('À qui devez-vous cet argent ?', 'Who do you owe?');
+  String get counterpartyLentLabel => _t('À qui avez-vous prêté ?', 'Who did you lend to?');
+  String get counterpartyHint => _t('Nom, banque, microfinance…', 'Name, bank, microfinance…');
+  String get counterpartyRequired => _t('Indiquez un nom.', 'Enter a name.');
+  String get counterpartyTypeTitle => _t('Type', 'Type');
+  String get principalOwedLabel => _t('Montant emprunté', 'Amount borrowed');
+  String get principalLentLabel => _t('Montant prêté', 'Amount lent');
+  String get borrowedOnLabel => _t("Date de l'emprunt", 'Date borrowed');
+  String get lentOnLabel => _t('Date du prêt', 'Date lent');
+  String get rateLabel => _t("Taux d'intérêt annuel (facultatif)", 'Annual interest rate (optional)');
+  String get rateHint => _t("Intérêts simples. Laissez vide s'il n'y en a pas.", 'Simple interest. Leave empty if none.');
+  String get rateInvalid => _t('Taux invalide (0 à 300 %)', 'Invalid rate (0 to 300%)');
+  String get repaymentModeTitle => _t('Remboursement', 'Repayment');
+  String get dueDateLabel => _t('Date limite', 'Deadline');
+  String get dueDateOptionalLabel => _t('Date limite (facultatif)', 'Deadline (optional)');
+  String get dueDateRequired => _t('Choisissez une date limite.', 'Pick a deadline.');
+  String get scheduleGenerate => _t('Échéances égales', 'Equal installments');
+  String get scheduleManual => _t('Saisir les échéances', 'Enter installments');
+  String get installmentCountLabel => _t("Nombre d'échéances", 'Number of installments');
+  String get installmentCountInvalid => _t('Entre 1 et 360', 'Between 1 and 360');
+  String get firstDueLabel => _t('Première échéance', 'First installment');
+  String get installmentAmountLabel =>
+      _t('Montant de chaque échéance (facultatif)', 'Amount of each installment (optional)');
+  String get installmentAmountHint => _t(
+        'Vide : capital et intérêts sont répartis en parts égales.',
+        'Empty: principal and interest are split into equal parts.',
+      );
+  String get addInstallment => _t('Ajouter une échéance', 'Add an installment');
+  String get removeInstallment => _t('Retirer cette échéance', 'Remove this installment');
+  String get installmentsRequired => _t('Ajoutez au moins une échéance.', 'Add at least one installment.');
+  String get ongoingTitle => _t("Déjà en partie remboursé avant aujourd'hui", 'Partly repaid before today');
+  String get ongoingSubtitle => _t(
+        "Indiquez le capital déjà remboursé : il ne modifie pas votre solde.",
+        'Enter the principal already repaid: it does not change your balance.',
+      );
+  String get repaidBeforeLabel => _t('Capital déjà remboursé', 'Principal already repaid');
+  String get repaidBeforeTooMuch =>
+      _t('Il doit être inférieur au montant de départ.', 'It must be lower than the starting amount.');
+  String get scheduleChangeNote => _t(
+        'Les remboursements déjà faits seront répartis sur le nouvel échéancier, la plus ancienne échéance d\'abord.',
+        'Repayments already made will be spread over the new schedule, oldest installment first.',
+      );
+
+  // Feuille de remboursement
+  String repayTitle(String name) => _t('Rembourser « $name »', 'Repay “$name”');
+  String repaymentFromTitle(String name) => _t('Remboursement de « $name »', 'Repayment from “$name”');
+  String get capitalLabel => _t('Capital', 'Principal');
+  String get interestLabel => _t('Intérêts (facultatif)', 'Interest (optional)');
+  String get capitalTooMuch => _t('Plus que le reste à rembourser.', 'More than what is left.');
+  String get paymentEmpty => _t('Indiquez un capital ou des intérêts.', 'Enter a principal or interest amount.');
+  String get repaymentHintOwed => _t(
+        'Aucune dépense ne sera créée : le solde baisse du total versé, le reste à rembourser du capital seulement.',
+        'No expense will be created: your balance goes down by the total paid, what is left by the principal only.',
+      );
+  String get repaymentHintLent => _t(
+        "Aucun revenu ne sera créé : le solde augmente du total reçu, le reste à recevoir du capital seulement.",
+        'No income will be created: your balance goes up by the total received, what is left by the principal only.',
+      );
+  String remainingNow(String amount) => _t('Reste actuellement : $amount', 'Currently left: $amount');
+
+  // Stratégies
+  String get strategyIntro => _t(
+        'Deux façons classiques de rembourser plusieurs dettes. Indiquez ce que vous pouvez y consacrer chaque mois pour les comparer.',
+        'Two classic ways to repay several debts. Enter what you can put towards them each month to compare.',
+      );
+  String get monthlyBudgetLabel => _t('Budget mensuel pour vos dettes', 'Monthly budget for your debts');
+  String get compareAction => _t('Comparer', 'Compare');
+  String minimumMonthlyLine(String amount) =>
+      _t('Minimum demandé par vos échéanciers : $amount par mois', 'Minimum required by your schedules: $amount a month');
+  String strategyName(String code) => code == 'SNOWBALL' ? _t('Boule de neige', 'Snowball') : 'Avalanche';
+  String strategyExplain(String code) => code == 'SNOWBALL'
+      ? _t('La plus petite dette d\'abord : des victoires rapides, qui motivent.', 'Smallest debt first: quick wins that keep you going.')
+      : _t('Le taux le plus élevé d\'abord : vous payez le moins d\'intérêts.', 'Highest rate first: you pay the least interest.');
+  String strategyMonths(int months) => _en
+      ? (months == 1 ? 'All repaid in 1 month' : 'All repaid in $months months')
+      : (months == 1 ? 'Tout remboursé en 1 mois' : 'Tout remboursé en $months mois');
+  String strategyInterest(String amount) => _t('Intérêts estimés : $amount', 'Estimated interest: $amount');
+  String strategyPaidOff(int month) => _t('soldée au mois $month', 'paid off in month $month');
+  String get strategyInfeasible => _t(
+        'Ce budget ne suffit pas : il ne couvre pas les minimums de vos échéanciers, ou pas même les intérêts.',
+        'This budget is not enough: it does not cover your schedule minimums, or not even the interest.',
+      );
+  String strategyCheapest(String name, String amount) =>
+      _t('$name vous fait économiser $amount d\'intérêts.', '$name saves you $amount in interest.');
+  String get strategySame => _t('Les deux stratégies coûtent autant d\'intérêts.', 'Both strategies cost the same interest.');
+  String strategyRateLine(String rate) => _t('$rate par an', '$rate a year');
+  String get strategyNoRate => _t('sans intérêt', 'no interest');
+  String get strategyEmpty => _t('Aucune dette à rembourser : rien à comparer.', 'No debt to repay: nothing to compare.');
+  String get strategyEstimateNote => _t(
+        'Estimation : chaque mois, les intérêts simples s\'ajoutent, chaque dette reçoit son minimum, puis tout le reste va à la dette prioritaire.',
+        'Estimate: each month simple interest is added, every debt gets its minimum, then everything else goes to the priority debt.',
+      );
+  String get strategyChosenBadge => _t('La moins chère', 'Cheapest');
+
+  // Question de départ
+  String get debtsQuestionTitle => _t('Avez-vous des emprunts en cours ?', 'Do you have any loans in progress?');
+  String get debtsQuestionBody => _t(
+        'Argent emprunté à un proche, à une banque, à une microfinance… Ses échéances seront retranchées de votre budget du jour et vous serez prévenu avant chaque date.',
+        'Money borrowed from family, a bank, a microfinance institution… Its payments will be deducted from your daily budget and you will be reminded before each date.',
+      );
+  String get debtsQuestionYes => _t('Oui, ajouter un emprunt', 'Yes, add a loan');
+  String get debtsQuestionNo => _t("Non, je n'ai pas d'emprunt", 'No, I have no loans');
+  String get debtsQuestionLater => _t(
+        'Vous pourrez en ajouter à tout moment dans Plus > Dettes et créances, ainsi que l\'argent que vous avez prêté.',
+        'You can add some at any time in More > Debts and loans, as well as money you lent.',
+      );
+
+  // Accueil et budget
+  String debtsCardOwed(String amount) => _t('À rembourser : $amount', 'To repay: $amount');
+  String debtsCardLent(String amount) => _t('À recevoir : $amount', 'To collect: $amount');
+  String debtsCardOverdue(String amount) => _t('dont $amount en retard', 'including $amount overdue');
+  String get debtsCardLentNote => _t(
+        "L'argent à recevoir n'est pas compté dans votre budget tant qu'il n'est pas rendu.",
+        'Money to collect is not counted in your budget until it is paid back.',
+      );
+  String get budgetDebts => _t('Échéances de dettes', 'Debt payments');
+  String budgetDebtsLine(String amount) => _t('Échéances de dettes déduites : $amount', 'Debt payments deducted: $amount');
+  String get manageDebts => _t('Gérer mes dettes', 'Manage my debts');
+
+  // Alertes
+  String alertDebtOverdue(String name, String amount, int days) => _t(
+        '« $name » : $amount auraient dû être remboursés il y a ${_daysText(days)}.',
+        '“$name”: $amount should have been repaid ${_daysText(days)} ago.',
+      );
+  String alertDebtDueSoon(String name, String amount, int days) => days == 0
+      ? _t('Remboursement de $amount à « $name » aujourd\'hui.', 'Repayment of $amount to “$name” due today.')
+      : _t('Remboursement de $amount à « $name » dans ${_daysText(days)}.', 'Repayment of $amount to “$name” due in ${_daysText(days)}.');
+  String alertReceivableOverdue(String name, String amount, int days) => _t(
+        '« $name » devait vous rembourser $amount il y a ${_daysText(days)}. Pensez à le relancer.',
+        '“$name” was due to pay you back $amount ${_daysText(days)} ago. Consider a reminder.',
+      );
+  String alertReceivableDueSoon(String name, String amount, int days) => days == 0
+      ? _t('« $name » doit vous rembourser $amount aujourd\'hui.', '“$name” is due to pay you back $amount today.')
+      : _t('« $name » doit vous rembourser $amount dans ${_daysText(days)}.', '“$name” is due to pay you back $amount in ${_daysText(days)}.');
 }

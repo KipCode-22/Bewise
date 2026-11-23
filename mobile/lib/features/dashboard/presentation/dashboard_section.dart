@@ -9,6 +9,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/flow_type.dart';
 import '../../../shared/widgets/category_icon.dart';
+import '../../debts/presentation/debts_summary_card.dart';
 import '../../profile/application/profile_controller.dart';
 import '../application/dashboard_providers.dart';
 import '../data/dashboard.dart';
@@ -78,7 +79,12 @@ class DashboardSection extends ConsumerWidget {
       children: [
         if (data != null && isCurrent) ...[
           BudgetCard(budget: data.budget, currency: data.currency),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
+          if (!data.debts.isEmpty) ...[
+            DebtsSummaryCard(summary: data.debts, currency: data.currency),
+            const SizedBox(height: 14),
+          ],
+          const SizedBox(height: 6),
         ],
         Row(
           children: [
@@ -168,6 +174,11 @@ class BudgetCard extends ConsumerWidget {
                   formatMoney(budget.chargesDue, currency, locale),
                   formatDate(budget.chargesUntil!, locale),
                 ),
+                style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
+              ),
+            if (asDouble(budget.debtsDue) > 0)
+              Text(
+                t.budgetDebtsLine(formatMoney(budget.debtsDue, currency, locale)),
                 style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
               ),
             if (asDouble(budget.reserved) > 0)

@@ -24,6 +24,14 @@ String alertBody(AppStrings t, AppAlert alert, String currency, Locale locale) {
     case 'GOAL_AT_RISK':
       final progress = double.tryParse(alert.factor('progress') ?? '') ?? 0;
       return t.alertGoalAtRisk(name, days, formatPct(progress, locale));
+    case 'DEBT_OVERDUE':
+      return t.alertDebtOverdue(name, money(alert.amount), days);
+    case 'DEBT_DUE_SOON':
+      return t.alertDebtDueSoon(name, money(alert.amount), days);
+    case 'RECEIVABLE_OVERDUE':
+      return t.alertReceivableOverdue(name, money(alert.amount), days);
+    case 'RECEIVABLE_DUE_SOON':
+      return t.alertReceivableDueSoon(name, money(alert.amount), days);
     default:
       return ''; // type inconnu (serveur plus récent que l'application) : le titre générique suffit
   }

@@ -4,4 +4,22 @@ import 'package:flutter/widgets.dart';
 /// à l'intérieur du champ : elle n'est pas l'élément interactif, d'où l'avertissement de `tap()`.
 abstract final class FieldKeys {
   static const category = Key('field-category');
+
+  // Dettes et créances
+  static const debtCounterparty = Key('field-debt-counterparty');
+  static const debtPrincipal = Key('field-debt-principal');
+  static const debtBorrowedOn = Key('field-debt-borrowed-on');
+  static const debtRate = Key('field-debt-rate');
+  static const debtDueDate = Key('field-debt-due-date');
+  static const debtRepaidBefore = Key('field-debt-repaid-before');
+  static const installmentCount = Key('field-installment-count');
+  static const firstDueDate = Key('field-first-due-date');
+  static const installmentAmount = Key('field-installment-amount');
+  static const paymentCapital = Key('field-payment-capital');
+  static const paymentInterest = Key('field-payment-interest');
+  static const monthlyBudget = Key('field-monthly-budget');
+
+  /// Échéance saisie à la main n°[index] : sa date et son montant.
+  static Key manualDate(int index) => Key('field-manual-date-$index');
+  static Key manualAmount(int index) => Key('field-manual-amount-$index');
 }

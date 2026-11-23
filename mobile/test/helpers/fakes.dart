@@ -11,6 +11,8 @@ import 'package:bewise/features/categories/data/categories_api.dart';
 import 'package:bewise/features/categories/data/category.dart';
 import 'package:bewise/features/dashboard/data/dashboard.dart';
 import 'package:bewise/features/dashboard/data/dashboard_api.dart';
+import 'package:bewise/features/debts/data/debt.dart';
+import 'package:bewise/features/debts/data/debts_api.dart';
 import 'package:bewise/features/goals/data/goals_api.dart';
 import 'package:bewise/features/goals/data/savings_goal.dart';
 import 'package:bewise/features/recurring/data/recurring_api.dart';
@@ -86,6 +88,7 @@ class FakeProfileApi implements ProfileApi {
           ? (changes['next_income_date'] == null ? null : DateTime.parse(changes['next_income_date'] as String))
           : profile.nextIncomeDate,
       onboardingCompleted: situation != null && balance != null && balanceDate != null,
+      debtsQuestionAnswered: (changes['debts_question_answered'] as bool?) ?? profile.debtsQuestionAnswered,
     );
     return profile;
   }
@@ -213,7 +216,13 @@ class FakeCategoriesApi implements CategoriesApi {
 
 
 /// Tableau de bord type : 5 000 dépensés (4 000 en alimentation, 1 000 en transport) et 50 000 reçus.
-Dashboard fakeDashboard({DateTime? month, BudgetStatus status = BudgetStatus.ok, String? reserved}) {
+Dashboard fakeDashboard({
+  DateTime? month,
+  BudgetStatus status = BudgetStatus.ok,
+  String? reserved,
+  String debtsDue = '0',
+  DebtsSummary debts = DebtsSummary.empty,
+}) {
   final now = today();
   final shown = month ?? DateTime(now.year, now.month);
   final previous = DateTime(shown.year, shown.month - 1);
@@ -259,15 +268,22 @@ Dashboard fakeDashboard({DateTime? month, BudgetStatus status = BudgetStatus.ok,
       reservedIncluded: reserved != null,
       reserved: reserved ?? '0',
       chargesDue: '30000.00',
+      debtsDue: debtsDue,
+      debtsIncluded: true,
       chargesUntil: now.add(const Duration(days: 10)),
     ),
+    debts: debts,
   );
 }
 
 class FakeDashboardApi implements DashboardApi {
-  FakeDashboardApi({this.status = BudgetStatus.ok, this.reserved});
+  FakeDashboardApi({this.status = BudgetStatus.ok, this.reserved, this.debtsDue = '0', this.debts = DebtsSummary.empty});
 
   final BudgetStatus status;
+
+  /// Échéances de dettes déduites du budget, et synthèse « à rembourser / à recevoir ».
+  final String debtsDue;
+  DebtsSummary debts;
 
   /// Somme mise de côté pour les objectifs (null : le serveur ne les gère pas encore).
   final String? reserved;
@@ -278,7 +294,7 @@ class FakeDashboardApi implements DashboardApi {
   @override
   Future<Dashboard> fetch({required DateTime month}) async {
     requestedMonths.add(monthKey(month));
-    return fakeDashboard(month: month, status: status, reserved: reserved);
+    return fakeDashboard(month: month, status: status, reserved: reserved, debtsDue: debtsDue, debts: debts);
   }
 }
 
@@ -531,6 +547,187 @@ class FakeGoalsApi implements GoalsApi {
 }
 
 
+Debt fakeDebt({
+  String id = 'd-1',
+  DebtDirection direction = DebtDirection.owed,
+  String counterparty = 'Crédit du Sahel',
+  CounterpartyType type = CounterpartyType.microfinance,
+  String principal = '300000.00',
+  String remaining = '200000.00',
+  String capitalPaid = '100000.00',
+  String interestPaid = '0.00',
+  double progress = 33.3,
+  DebtStatus status = DebtStatus.active,
+  RepaymentMode mode = RepaymentMode.installments,
+  String? rate = '24.000',
+  String overdue = '0',
+  int? daysOverdue,
+  int? nextDueInDays = 5,
+  String? nextDueAmount = '55000.00',
+  String repaidBefore = '0',
+  bool countedInBalance = true,
+  List<DebtInstallment> schedule = const [],
+  List<DebtPayment> payments = const [],
+  List<SimilarCharge> similarCharges = const [],
+}) {
+  final now = today();
+  return Debt(
+    id: id,
+    direction: direction,
+    counterparty: counterparty,
+    counterpartyType: type,
+    principal: principal,
+    borrowedOn: DateTime(now.year, now.month, now.day - 60),
+    dueDate: DateTime(now.year, now.month + 6, now.day),
+    interestRatePct: rate,
+    repaymentMode: mode,
+    repaidBeforeTracking: repaidBefore,
+    status: status,
+    remainingCapital: remaining,
+    capitalPaid: capitalPaid,
+    interestPaid: interestPaid,
+    progressPct: progress,
+    overdueAmount: overdue,
+    daysOverdue: daysOverdue,
+    nextDueDate: nextDueInDays == null ? null : DateTime(now.year, now.month, now.day + nextDueInDays),
+    nextDueAmount: nextDueAmount,
+    countedInBalance: countedInBalance,
+    schedule: schedule,
+    payments: payments,
+    similarCharges: similarCharges,
+  );
+}
+
+class DebtPaymentCall {
+  const DebtPaymentCall(this.id, this.capital, this.interest, this.idempotencyKey, this.paidOn, this.note);
+
+  final String id;
+  final String capital;
+  final String interest;
+  final String idempotencyKey;
+  final DateTime? paidOn;
+  final String? note;
+}
+
+/// Fausses dettes en mémoire : enregistre ce que l'application envoie, pour le vérifier dans les tests.
+class FakeDebtsApi implements DebtsApi {
+  FakeDebtsApi({List<Debt>? debts, this.strategyResult}) : debts = debts ?? <Debt>[];
+
+  List<Debt> debts;
+  StrategyComparison? strategyResult;
+  final List<Map<String, dynamic>> created = [];
+  final List<String> createKeys = [];
+  final List<Map<String, dynamic>> updates = [];
+  final List<Map<String, dynamic>> schedules = [];
+  final List<String> deletedIds = [];
+  final List<DebtPaymentCall> payments = [];
+  final List<String> cancelledPayments = [];
+  final List<String?> strategyBudgets = [];
+
+  /// Erreurs à lever, une par appel, avant de réussir (simule une coupure réseau).
+  final List<ApiException> paymentErrors = [];
+
+  Debt _byId(String id) => debts.firstWhere((d) => d.id == id);
+
+  void _replace(Debt updated) => debts = [for (final d in debts) d.id == updated.id ? updated : d];
+
+  @override
+  Future<List<Debt>> list() async => debts;
+
+  @override
+  Future<Debt> get(String id) async => _byId(id);
+
+  @override
+  Future<Debt> create(Map<String, dynamic> body, {required String idempotencyKey}) async {
+    created.add(body);
+    createKeys.add(idempotencyKey);
+    final debt = fakeDebt(
+      id: 'new-${created.length}',
+      direction: DebtDirection.fromApi(body['direction'] as String),
+      counterparty: body['counterparty'] as String,
+      principal: body['principal'] as String,
+      remaining: body['principal'] as String,
+      capitalPaid: '0',
+      progress: 0,
+      mode: RepaymentMode.fromApi(body['repayment_mode'] as String),
+    );
+    debts = [...debts, debt];
+    return debt;
+  }
+
+  @override
+  Future<Debt> update(String id, Map<String, dynamic> changes) async {
+    updates.add({'id': id, ...changes});
+    return _byId(id);
+  }
+
+  @override
+  Future<Debt> replaceSchedule(String id, Map<String, dynamic> body) async {
+    schedules.add({'id': id, ...body});
+    return _byId(id);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    deletedIds.add(id);
+    debts = debts.where((d) => d.id != id).toList();
+  }
+
+  @override
+  Future<Debt> addPayment(
+    String id, {
+    required String capital,
+    required String interest,
+    required String idempotencyKey,
+    DateTime? paidOn,
+    String? note,
+  }) async {
+    payments.add(DebtPaymentCall(id, capital, interest, idempotencyKey, paidOn, note));
+    if (paymentErrors.isNotEmpty) throw paymentErrors.removeAt(0);
+    final d = _byId(id);
+    final updated = fakeDebt(
+      id: d.id,
+      direction: d.direction,
+      counterparty: d.counterparty,
+      principal: d.principal,
+      remaining: (double.parse(d.remainingCapital) - double.parse(capital)).toStringAsFixed(2),
+      payments: [
+        DebtPayment(id: 'p-${payments.length}', capital: capital, interest: interest, paidOn: paidOn ?? today(), note: note),
+        ...d.payments,
+      ],
+    );
+    _replace(updated);
+    return updated;
+  }
+
+  @override
+  Future<Debt> deletePayment(String id, String paymentId) async {
+    cancelledPayments.add(paymentId);
+    final d = _byId(id);
+    final updated = fakeDebt(
+      id: d.id,
+      direction: d.direction,
+      counterparty: d.counterparty,
+      payments: d.payments.where((p) => p.id != paymentId).toList(),
+    );
+    _replace(updated);
+    return updated;
+  }
+
+  @override
+  Future<StrategyComparison> strategy({String? monthlyBudget}) async {
+    strategyBudgets.add(monthlyBudget);
+    return strategyResult ??
+        StrategyComparison(
+          monthlyBudget: monthlyBudget,
+          minimumMonthly: '0',
+          avalanche: const StrategyResult(kind: StrategyKind.avalanche, order: [], feasible: true, months: 0),
+          snowball: const StrategyResult(kind: StrategyKind.snowball, order: [], feasible: true, months: 0),
+        );
+  }
+}
+
+
 AppAlert fakeAlert({
   String key = 'charge_overdue:ch-1:2026-11-10',
   String type = 'CHARGE_OVERDUE',
@@ -594,6 +791,7 @@ Widget buildTestApp({
   RecurringApi? recurring,
   GoalsApi? goals,
   AlertsApi? alerts,
+  DebtsApi? debts,
 }) {
   return ProviderScope(
     overrides: [
@@ -607,6 +805,7 @@ Widget buildTestApp({
       goalsApiProvider.overrideWithValue(goals ?? FakeGoalsApi()),
       // Par défaut, aucune alerte : l'accueil ne contacte jamais un vrai serveur dans les tests.
       alertsApiProvider.overrideWithValue(alerts ?? FakeAlertsApi()),
+      debtsApiProvider.overrideWithValue(debts ?? FakeDebtsApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

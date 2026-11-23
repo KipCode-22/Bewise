@@ -132,6 +132,12 @@ class _AlertCard extends ConsumerWidget {
       case 'GOAL_AT_RISK':
         final id = alert.subjectId;
         context.go(id == null ? Routes.moreGoals : '${Routes.moreGoals}/$id');
+      case 'DEBT_OVERDUE':
+      case 'DEBT_DUE_SOON':
+      case 'RECEIVABLE_OVERDUE':
+      case 'RECEIVABLE_DUE_SOON':
+        final id = alert.subjectId;
+        context.go(id == null ? Routes.moreDebts : '${Routes.moreDebts}/$id');
       default:
         context.go(Routes.budget);
     }
@@ -244,7 +250,7 @@ class _AlertCard extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  t.factorLabel(factor.code),
+                                  t.factorLabel(factor.code, alertType: alert.type),
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),

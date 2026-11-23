@@ -83,3 +83,7 @@ Voir `docs/etape-5c.md`. Migration `0007` à appliquer.
 ## Étape 6A : dettes et créances (serveur)
 
 Voir `docs/etape-6a.md`. Migration `0008` à appliquer (`docker compose exec api alembic upgrade head`).
+
+## Étape 6B : dettes et créances (mobile)
+
+Voir `docs/etape-6b.md`. Aucune nouvelle dépendance Flutter : `flutter pub get` suffit (backend de l'étape 6A requis).

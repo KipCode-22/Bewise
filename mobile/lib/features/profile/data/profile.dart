@@ -8,6 +8,7 @@ class Profile {
     this.openingBalance,
     this.openingBalanceDate,
     this.nextIncomeDate,
+    this.debtsQuestionAnswered = true,
   });
 
   /// Nom choisi par l'utilisateur (facultatif, 60 caractères au plus).
@@ -22,6 +23,10 @@ class Profile {
   final DateTime? openingBalanceDate;
   final DateTime? nextIncomeDate;
 
+  /// La question « Avez-vous des emprunts en cours ? » a-t-elle reçu une réponse ? Tant que non, l'application la
+  /// pose (y compris aux comptes créés avant l'étape 6). Absent de la réponse (serveur plus ancien) : on ne la pose pas.
+  final bool debtsQuestionAnswered;
+
   factory Profile.fromJson(Map<String, dynamic> json) {
     DateTime? date(Object? value) => value == null ? null : DateTime.parse(value as String);
     return Profile(
@@ -33,6 +38,7 @@ class Profile {
       openingBalance: json['opening_balance']?.toString(),
       openingBalanceDate: date(json['opening_balance_date']),
       nextIncomeDate: date(json['next_income_date']),
+      debtsQuestionAnswered: json['debts_question_answered'] as bool? ?? true,
     );
   }
 }
