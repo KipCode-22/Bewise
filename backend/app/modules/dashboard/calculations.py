@@ -49,17 +49,19 @@ def compute_budget(
     reserved: Decimal,
     next_income_date: date | None,
     as_of: date,
+    debts_due: Decimal = Decimal("0"),
 ) -> BudgetResult:
     """Budget disponible et recommandation indicative de dépense par jour.
 
-    disponible = solde calculé - charges dues avant le prochain revenu - sommes réservées
+    disponible = solde calculé - charges dues avant le prochain revenu - échéances de dettes dues d'ici là
+                 - sommes réservées
     par jour   = disponible / jours restants, arrondi à l'unité INFÉRIEURE (par prudence).
 
     Jours restants : du jour même jusqu'à la veille du prochain revenu, au minimum 1.
     Seuls des montants RÉELLEMENT reçus entrent dans le solde : un revenu attendu n'est jamais compté.
-    Les charges dues et les sommes réservées valent 0 tant que les phases suivantes ne sont pas livrées.
+    Les créances (argent prêté) n'y entrent jamais : on ne dépense pas l'argent qu'on n'a pas encore récupéré.
     """
-    available = balance - charges_due - reserved
+    available = balance - charges_due - debts_due - reserved
 
     if next_income_date is None:
         return BudgetResult(NO_DATE, available, None, None)

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
+from app.modules.debts.schemas import DebtsSummary
 from app.modules.transactions.schemas import BalanceRead
 
 
@@ -57,8 +58,11 @@ class BudgetAssumptions(BaseModel):
     charges_due: Decimal
     charges_until: date  # les charges sont comptées jusqu'à cette date (exclue) : prochain revenu, ou 30 jours
     reserved: Decimal
+    # Échéances de DETTES à verser avant `charges_until` (retards compris). Les créances ne sont jamais comptées.
+    debts_due: Decimal = Decimal("0")
     charges_included: bool
     reserved_included: bool  # somme mise de côté pour les objectifs actifs : déjà retranchée de `available`
+    debts_included: bool = True
 
 
 class BudgetRead(BaseModel):
@@ -81,3 +85,4 @@ class DashboardRead(BaseModel):
     expense_by_category: list[CategoryShare]
     daily: list[DailyPoint]
     budget: BudgetRead
+    debts: DebtsSummary  # à rembourser / à recevoir (le « à recevoir » n'est jamais compté comme disponible)

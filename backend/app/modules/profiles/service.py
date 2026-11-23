@@ -58,6 +58,15 @@ def update_profile(db: Session, user_id: uuid.UUID, payload: ProfileUpdate) -> U
     if balance_date is not None and balance_date > utcnow().date() + timedelta(days=1):
         raise AppError(422, BALANCE_IN_FUTURE)
 
+    if "debts_question_answered" in data:
+        answered = data.pop("debts_question_answered")
+        if answered is None:
+            raise AppError(422, "Le champ « debts_question_answered » ne peut pas être vide.")
+        if not answered:
+            profile.debts_declared_at = None
+        elif profile.debts_declared_at is None:
+            profile.debts_declared_at = utcnow()
+
     for key, value in data.items():
         setattr(profile, key, value)
     db.commit()

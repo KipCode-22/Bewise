@@ -23,6 +23,9 @@ class ProfileRead(BaseModel):
     opening_balance_date: date | None
     next_income_date: date | None
     onboarding_completed: bool
+    # La question « Avez-vous des emprunts en cours ? » a-t-elle reçu une réponse ? Elle ne fait PAS partie de
+    # onboarding_completed : un compte existant n'est pas renvoyé à l'onboarding, la question est posée à part.
+    debts_question_answered: bool
 
 
 class ProfileUpdate(BaseModel):
@@ -38,3 +41,5 @@ class ProfileUpdate(BaseModel):
     opening_balance: Decimal | None = Field(default=None, max_digits=16, decimal_places=2)
     opening_balance_date: date | None = None
     next_income_date: date | None = None
+    # true : la question a reçu une réponse (« non », ou dettes saisies). false : la poser de nouveau.
+    debts_question_answered: bool | None = None

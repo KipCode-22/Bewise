@@ -21,6 +21,10 @@ CHARGE_OVERDUE = "CHARGE_OVERDUE"
 CHARGE_DUE_SOON = "CHARGE_DUE_SOON"
 GOAL_OVERDUE = "GOAL_OVERDUE"
 GOAL_AT_RISK = "GOAL_AT_RISK"
+DEBT_OVERDUE = "DEBT_OVERDUE"  # une échéance de dette est dépassée
+DEBT_DUE_SOON = "DEBT_DUE_SOON"
+RECEIVABLE_OVERDUE = "RECEIVABLE_OVERDUE"  # quelqu'un tarde à me rembourser
+RECEIVABLE_DUE_SOON = "RECEIVABLE_DUE_SOON"
 
 # --- Gravité ---
 HIGH = "HIGH"
@@ -33,6 +37,7 @@ LOW_BUDGET_RATIO = Decimal("0.5")  # budget du jour < 50 % de la dépense quotid
 AVERAGE_WINDOW_DAYS = 30  # la dépense moyenne se mesure sur les 30 derniers jours
 GOAL_RISK_DAYS = 14  # un objectif est « à risque » s'il reste 14 jours ou moins...
 GOAL_RISK_PROGRESS = 50.0  # ...et que moins de 50 % de la cible est atteint
+DEBT_DUE_SOON_DAYS = 7  # une échéance de dette (ou de créance) est « proche » jusqu'à 7 jours avant
 
 # --- Types de valeur des facteurs (pour que l'application les formate correctement) ---
 MONEY = "money"
@@ -71,6 +76,19 @@ class BudgetFacts:
     per_day: Decimal | None
     days_left: int | None
     next_income_date: date | None
+    debts_due: Decimal = Decimal("0")
+
+
+@dataclass(frozen=True)
+class DebtFacts:
+    id: uuid.UUID
+    counterparty: str
+    lent: bool  # True : une créance (on me doit), False : une dette (je dois)
+    remaining_capital: Decimal
+    overdue_amount: Decimal
+    oldest_overdue_date: date | None
+    next_due_date: date | None
+    next_due_amount: Decimal | None
 
 
 @dataclass(frozen=True)
@@ -114,11 +132,12 @@ def _budget_alerts(budget: BudgetFacts, average_daily_expense: Decimal) -> list[
     cycle = budget.next_income_date.isoformat() if budget.next_income_date else "none"
 
     # Rien à signaler pour quelqu'un qui n'a encore aucune donnée (solde, charges, objectifs : tout à zéro).
-    committed = budget.balance > 0 or budget.charges_due > 0 or budget.reserved > 0
+    committed = budget.balance > 0 or budget.charges_due > 0 or budget.reserved > 0 or budget.debts_due > 0
     if budget.available < 0 or (budget.available == 0 and committed):
         factors = [
             _money("balance", budget.balance),
             _money("charges_due", budget.charges_due),
+            _money("debts_due", budget.debts_due),
             _money("reserved", budget.reserved),
             _money("available", budget.available),
         ]
@@ -250,6 +269,62 @@ def _goal_alerts(goals: list[GoalFacts]) -> list[AlertItem]:
     return items
 
 
+def _debt_alerts(debts: list[DebtFacts], as_of: date) -> list[AlertItem]:
+    """Retard et échéance proche, pour les dettes (gravité haute en retard) et les créances (rappel, gravité moyenne).
+
+    La clé contient la date de l'échéance concernée : une fois celle-ci couverte, l'échéance suivante en retard
+    (ou proche) produit une NOUVELLE alerte, même si la précédente avait été ignorée.
+    """
+    items: list[AlertItem] = []
+    for debt in debts:
+        if debt.remaining_capital <= 0:
+            continue
+        prefix = "receivable" if debt.lent else "debt"
+        base = {"subject_id": debt.id, "subject_name": debt.counterparty}
+        if debt.oldest_overdue_date is not None and debt.overdue_amount > 0:
+            days = (as_of - debt.oldest_overdue_date).days
+            items.append(
+                AlertItem(
+                    key=f"{prefix}_overdue:{debt.id}:{debt.oldest_overdue_date.isoformat()}",
+                    type=RECEIVABLE_OVERDUE if debt.lent else DEBT_OVERDUE,
+                    severity=MEDIUM if debt.lent else HIGH,
+                    amount=debt.overdue_amount,
+                    days=days,
+                    date=debt.oldest_overdue_date,
+                    factors=(
+                        _money("overdue_amount", debt.overdue_amount),
+                        _date("due_date", debt.oldest_overdue_date),
+                        _number("days_overdue", days),
+                        _money("remaining", debt.remaining_capital),
+                    ),
+                    **base,
+                )
+            )
+            continue
+        if debt.next_due_date is None or debt.next_due_amount is None:
+            continue
+        delta = (debt.next_due_date - as_of).days
+        if 0 <= delta <= DEBT_DUE_SOON_DAYS:
+            items.append(
+                AlertItem(
+                    key=f"{prefix}_due:{debt.id}:{debt.next_due_date.isoformat()}",
+                    type=RECEIVABLE_DUE_SOON if debt.lent else DEBT_DUE_SOON,
+                    severity=MEDIUM,
+                    amount=debt.next_due_amount,
+                    days=delta,
+                    date=debt.next_due_date,
+                    factors=(
+                        _money("amount", debt.next_due_amount),
+                        _date("due_date", debt.next_due_date),
+                        _number("days_until", delta),
+                        _money("remaining", debt.remaining_capital),
+                    ),
+                    **base,
+                )
+            )
+    return items
+
+
 def compute_alerts(
     *,
     as_of: date,
@@ -257,9 +332,15 @@ def compute_alerts(
     average_daily_expense: Decimal,
     charges: list[ChargeFacts],
     goals: list[GoalFacts],
+    debts: list[DebtFacts] | None = None,
 ) -> list[AlertItem]:
     """Toutes les alertes actuelles, les plus graves d'abord, puis les plus proches dans le temps."""
-    items = _budget_alerts(budget, average_daily_expense) + _charge_alerts(charges, as_of) + _goal_alerts(goals)
+    items = (
+        _budget_alerts(budget, average_daily_expense)
+        + _charge_alerts(charges, as_of)
+        + _goal_alerts(goals)
+        + _debt_alerts(debts or [], as_of)
+    )
     return sorted(
         items,
         key=lambda item: (

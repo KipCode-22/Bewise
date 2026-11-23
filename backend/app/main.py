@@ -9,6 +9,7 @@ from app.modules.alerts.router import router as alerts_router
 from app.modules.auth.router import router as auth_router
 from app.modules.categories.router import router as categories_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.debts.router import router as debts_router
 from app.modules.goals.router import router as goals_router
 from app.modules.health.router import router as health_router
 from app.modules.profiles.router import router as profiles_router
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(recurring_router)
     api_v1.include_router(dashboard_router)
     api_v1.include_router(goals_router)
+    api_v1.include_router(debts_router)
     api_v1.include_router(alerts_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(admin_categories_router)

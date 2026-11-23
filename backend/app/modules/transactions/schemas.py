@@ -91,5 +91,8 @@ class BalanceRead(BaseModel):
     opening_balance_date: date | None
     income_confirmed: Decimal
     expense: Decimal
-    balance: Decimal  # solde de départ + revenus confirmés - dépenses
+    # Effet net des dettes et créances : + emprunté - prêté - remboursements versés + remboursements reçus.
+    # Ni un revenu ni une dépense : il n'apparaît pas dans les totaux du mois ni dans les catégories.
+    debt_flow: Decimal = Decimal("0")
+    balance: Decimal  # solde de départ + revenus confirmés - dépenses + flux des dettes
     income_expected: Decimal  # revenus attendus : affichés à part, JAMAIS comptés dans le solde

@@ -2,8 +2,6 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'strings.dart';
-
 enum AppLanguage {
   fr,
   en;
@@ -27,6 +25,3 @@ class LanguageController extends Notifier<AppLanguage> {
 }
 
 final languageProvider = NotifierProvider<LanguageController, AppLanguage>(LanguageController.new);
-
-final stringsProvider =
-    Provider<Strings>((ref) => Strings(ref.watch(languageProvider) == AppLanguage.en));

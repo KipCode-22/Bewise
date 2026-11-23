@@ -67,3 +67,19 @@ Voir `docs/etape-4.md`. Aucune nouvelle migration ni dépendance : recopiez `bac
 ## Étape 4B : navigation
 
 Voir `docs/etape-4b.md`. Migration `0004` à appliquer (`docker compose exec api alembic upgrade head`).
+
+## Étape 5A : charges récurrentes
+
+Voir `docs/etape-5a.md`. Migration `0005` à appliquer (`docker compose exec api alembic upgrade head`).
+
+## Étape 5B : objectifs d'épargne
+
+Voir `docs/etape-5b.md`. Migration `0006` à appliquer.
+
+## Étape 5C : alertes
+
+Voir `docs/etape-5c.md`. Migration `0007` à appliquer.
+
+## Étape 6A : dettes et créances (serveur)
+
+Voir `docs/etape-6a.md`. Migration `0008` à appliquer (`docker compose exec api alembic upgrade head`).

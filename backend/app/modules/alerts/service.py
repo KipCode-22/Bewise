@@ -9,6 +9,9 @@ from app.modules.alerts import calculations as calc
 from app.modules.alerts.models import AlertDismissal
 from app.modules.alerts.schemas import AlertRead, FactorRead
 from app.modules.dashboard import service as dashboard_service
+from app.modules.debts import repository as debts_repository
+from app.modules.debts import service as debts_service
+from app.modules.debts.models import DebtDirection
 from app.modules.goals import repository as goals_repository
 from app.modules.goals import service as goals_service
 from app.modules.recurring import repository as recurring_repository
@@ -53,6 +56,22 @@ def list_alerts(db: Session, user: User, as_of: date | None, include_dismissed: 
             )
         )
 
+    debts = []
+    for debt in debts_repository.list_for_user(db, user.id):
+        s = debts_service.state(debt, reference)
+        debts.append(
+            calc.DebtFacts(
+                id=debt.id,
+                counterparty=debt.counterparty,
+                lent=debt.direction == DebtDirection.LENT,
+                remaining_capital=s.remaining_capital,
+                overdue_amount=s.overdue_amount,
+                oldest_overdue_date=s.oldest_overdue_date,
+                next_due_date=s.next_due_date,
+                next_due_amount=s.next_due_amount,
+            )
+        )
+
     items = calc.compute_alerts(
         as_of=reference,
         budget=calc.BudgetFacts(
@@ -64,10 +83,12 @@ def list_alerts(db: Session, user: User, as_of: date | None, include_dismissed: 
             per_day=budget.per_day,
             days_left=budget.days_left,
             next_income_date=budget.next_income_date,
+            debts_due=budget.assumptions.debts_due,
         ),
         average_daily_expense=average_daily_expense,
         charges=charges,
         goals=goals,
+        debts=debts,
     )
 
     dismissed = _dismissed_keys(db, user)

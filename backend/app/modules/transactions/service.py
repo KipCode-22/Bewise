@@ -16,6 +16,7 @@ from app.core.clock import utcnow
 from app.core.config import settings
 from app.core.exceptions import AppError
 from app.modules.categories import repository as categories_repo
+from app.modules.debts import repository as debts_repo
 from app.modules.profiles import repository as profiles_repo
 from app.modules.transactions import repository
 from app.modules.transactions.models import (
@@ -270,7 +271,7 @@ def summary(db: Session, user: User, date_from: date | None, date_to: date | Non
 
 
 def balance(db: Session, user: User) -> BalanceRead:
-    """Solde calculé = solde de départ + revenus CONFIRMÉS - dépenses.
+    """Solde calculé = solde de départ + revenus CONFIRMÉS - dépenses + flux net des dettes et créances.
 
     Règle : seules comptent les opérations datées du jour du solde de départ ou après
     (le solde déclaré est celui du début de cette journée). Les revenus attendus sont
@@ -286,12 +287,14 @@ def balance(db: Session, user: User) -> BalanceRead:
     since = profile.opening_balance_date if profile else None
 
     totals = repository.aggregate(db, user.id, since, None)
+    debt_flow = debts_repo.balance_flow(db, user.id, since)
     return BalanceRead(
         currency=currency,
         opening_balance=opening,
         opening_balance_date=since,
         income_confirmed=totals.income_confirmed,
         expense=totals.expense,
-        balance=opening + totals.income_confirmed - totals.expense,
+        debt_flow=debt_flow,
+        balance=opening + totals.income_confirmed - totals.expense + debt_flow,
         income_expected=totals.income_expected,
     )

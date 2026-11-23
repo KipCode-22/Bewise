@@ -38,10 +38,17 @@ class UserProfile(Base):
     opening_balance: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
     opening_balance_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     next_income_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Moment où l'utilisateur a répondu à « Avez-vous des emprunts en cours ? » (première utilisation).
+    # Vide = question pas encore posée : l'application la pose, y compris aux comptes créés avant l'étape 6.
+    debts_declared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+
+    @property
+    def debts_question_answered(self) -> bool:
+        return self.debts_declared_at is not None
 
     @property
     def onboarding_completed(self) -> bool:

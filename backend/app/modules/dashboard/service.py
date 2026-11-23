@@ -17,6 +17,7 @@ from app.modules.dashboard.schemas import (
     PeriodRead,
     PreviousMonth,
 )
+from app.modules.debts import service as debts_service
 from app.modules.goals import service as goals_service
 from app.modules.profiles import repository as profiles_repo
 from app.modules.recurring import service as recurring_service
@@ -94,10 +95,12 @@ def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None
         else reference + timedelta(days=FALLBACK_HORIZON_DAYS)
     )
     charges_due = recurring_service.charges_due_total(db, user.id, as_of=reference, horizon=horizon)
+    debts_due = debts_service.debts_due_total(db, user.id, as_of=reference, horizon=horizon)
     reserved = goals_service.reserved_total(db, user)
     budget = calculations.compute_budget(
         balance=balance.balance,
         charges_due=charges_due,
+        debts_due=debts_due,
         reserved=reserved,
         next_income_date=next_income,
         as_of=reference,
@@ -136,9 +139,12 @@ def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None
                 charges_due=charges_due,
                 charges_until=horizon,
                 reserved=reserved,
+                debts_due=debts_due,
                 charges_included=True,
                 reserved_included=True,
+                debts_included=True,
             ),
         ),
+        debts=debts_service.summary(db, user.id, as_of=reference, month=(date_from, date_to)),
     )
 
