@@ -92,3 +92,12 @@ sensibles journalisées), et la double authentification des administrateurs pré
    Configurer, saisissez la clé dans Google Authenticator, confirmez avec le code ; déconnectez-vous puis reconnectez-
    vous : le code est demandé après le mot de passe.
 4. Mode avion après une première installation : les titres restent en Sora.
+
+## Ajustement demandé : Prévisions déplacé dans « Plus »
+- La barre du bas garde quatre onglets pour les gestes du quotidien : **Accueil, Transactions, Budget, Plus**.
+- **Plus > Prévisions** (route `/more/forecasts`), juste au-dessus de **Plus > Mes habitudes** : les deux écrans
+  d'analyse sont côte à côte. *Prévisions* regarde vers l'avenir (combien je vais dépenser, mon solde dans 30 jours) ;
+  *Mes habitudes* regarde le passé (où est allé mon argent, achats répétés, hausses inhabituelles, pistes d'économie).
+- La carte « Prévision (estimation) » de l'accueil reste et ouvre Plus > Prévisions. Le bouton « Analyser mes
+  habitudes » des prévisions ouvre l'analyse par-dessus : le retour ramène aux prévisions.
+- Tests mis à jour : `navigation_test.dart` (4 onglets), `forecasts_test.dart`, `analysis_test.dart`.

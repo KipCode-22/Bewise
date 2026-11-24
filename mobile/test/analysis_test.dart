@@ -78,7 +78,7 @@ void main() {
     expect(find.text('Où va votre argent'), findsNothing);
   });
 
-  testWidgets('l\'onglet Prévisions mène à l\'analyse', (tester) async {
+  testWidgets('Plus > Prévisions mène à l\'analyse, et le retour ramène aux prévisions', (tester) async {
     tester.view.physicalSize = const Size(1200, 8000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -89,10 +89,15 @@ void main() {
       forecasts: FakeForecastsApi(json: fakeForecastJson()),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Prévisions')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Plus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prévisions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Analyser mes habitudes'));
     await tester.pumpAndSettle();
     expect(find.text('Où va votre argent'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Analyser mes habitudes'), findsOneWidget);
   });
 }

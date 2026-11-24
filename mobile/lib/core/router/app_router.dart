@@ -55,7 +55,6 @@ abstract final class Routes {
   static const home = '/';
   static const transactions = '/transactions';
   static const budget = '/budget';
-  static const forecasts = '/forecasts';
   static const more = '/more';
   static const moreProfile = '/more/profile';
   static const moreSecurity = '/more/profile/security';
@@ -65,6 +64,7 @@ abstract final class Routes {
   static const moreGoals = '/more/goals';
   static const moreDebts = '/more/debts';
   static const moreAnalysis = '/more/analysis';
+  static const moreForecasts = '/more/forecasts';
   static const moreIncome = '/more/income';
   static const moreDebtStrategy = '/more/debts/strategy';
   static const moreSimulator = '/more/simulator';
@@ -136,7 +136,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: Routes.transactions, builder: (context, state) => const TransactionsScreen()),
           ],
         AppTab.budget => [GoRoute(path: Routes.budget, builder: (context, state) => const BudgetScreen())],
-        AppTab.forecasts => [GoRoute(path: Routes.forecasts, builder: (context, state) => const ForecastsScreen())],
         AppTab.more => [
             GoRoute(
               path: Routes.more,
@@ -183,6 +182,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ],
                 ),
                 GoRoute(path: 'simulator', builder: (context, state) => const SimulatorScreen()),
+                GoRoute(path: 'forecasts', builder: (context, state) => const ForecastsScreen()),
                 GoRoute(path: 'analysis', builder: (context, state) => const AnalysisScreen()),
                 GoRoute(path: 'income', builder: (context, state) => const IncomeScreen()),
                 GoRoute(

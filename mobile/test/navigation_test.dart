@@ -47,9 +47,11 @@ void main() {
 
     final bar = find.byType(NavigationBar);
     expect(bar, findsOneWidget);
-    for (final label in ['Accueil', 'Transactions', 'Budget', 'Prévisions', 'Plus']) {
+    for (final label in ['Accueil', 'Transactions', 'Budget', 'Plus']) {
       expect(find.descendant(of: bar, matching: find.text(label)), findsOneWidget);
     }
+    // Prévisions n'est plus un onglet : elle est dans « Plus ».
+    expect(find.descendant(of: bar, matching: find.text('Prévisions')), findsNothing);
   });
 
   testWidgets('le bouton « Ajouter » n\'apparaît que sur Accueil et Transactions', (tester) async {

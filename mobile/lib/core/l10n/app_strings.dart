@@ -1319,7 +1319,7 @@ class AppStrings {
       );
 
   // ---------------------------------------------------------------- Prévisions (étape 8)
-  String get tabForecasts => _t('Prévisions', 'Forecasts');
+  String get forecastsTitle => _t('Prévisions', 'Forecasts');
   String get forecastIntro => _t(
         'Estimations tirées de vos habitudes : elles sont distinctes de vos opérations réelles et ne remplacent pas vos décisions.',
         'Estimates drawn from your habits: they are separate from your real records and do not replace your decisions.',

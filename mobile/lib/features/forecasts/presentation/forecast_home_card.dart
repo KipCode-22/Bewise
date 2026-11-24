@@ -38,7 +38,7 @@ class ForecastHomeCard extends ConsumerWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: scheme.outline)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.go(Routes.forecasts),
+          onTap: () => context.go(Routes.moreForecasts),
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(

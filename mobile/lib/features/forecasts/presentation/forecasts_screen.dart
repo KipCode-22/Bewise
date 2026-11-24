@@ -78,7 +78,7 @@ class ForecastsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.tabForecasts, style: theme.textTheme.titleLarge),
+        title: Text(t.forecastsTitle, style: theme.textTheme.titleLarge),
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
       ),
@@ -300,7 +300,7 @@ class _ForecastBody extends StatelessWidget {
         ],
         const SizedBox(height: 14),
         OutlinedButton.icon(
-          onPressed: () => context.go(Routes.moreAnalysis),
+          onPressed: () => context.push(Routes.moreAnalysis),
           icon: const Icon(Icons.query_stats_rounded),
           label: Text(t.seeAnalysis),
         ),

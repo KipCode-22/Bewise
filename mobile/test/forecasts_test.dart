@@ -26,8 +26,11 @@ Future<void> _pump(WidgetTester tester, {FakeForecastsApi? forecasts, FakeTransa
   await tester.pumpAndSettle();
 }
 
+/// Prévisions est dans « Plus » (plus un onglet de la barre du bas).
 Future<void> _openTab(WidgetTester tester, String label) async {
-  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Plus')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
   await tester.pumpAndSettle();
 }
 
@@ -60,11 +63,11 @@ void main() {
       expect(en.uncertaintyLabel('HIGH'), 'High uncertainty');
       expect(fr.forecastHypothesis('NO_EXPECTED_INCOME_IN_MAIN_CURVE', ''), contains('aucun revenu attendu'));
       expect(en.forecastHypothesis('WINDOW_DAYS', '90'), 'Worked out over the last 90 days.');
-      expect(fr.tabForecasts, 'Prévisions');
+      expect(fr.forecastsTitle, 'Prévisions');
     });
   });
 
-  group('onglet Prévisions', () {
+  group('écran Prévisions (Plus)', () {
     testWidgets('sans assez d\'historique, une explication et aucun chiffre', (tester) async {
       await _pump(tester);
       await _openTab(tester, 'Prévisions');
@@ -105,7 +108,7 @@ void main() {
   });
 
   group('accueil', () {
-    testWidgets('une carte « Prévision (estimation) » mène à l\'onglet', (tester) async {
+    testWidgets('la carte « Prévision (estimation) » de l\'accueil mène à Plus > Prévisions', (tester) async {
       await _pump(tester, forecasts: FakeForecastsApi(json: fakeForecastJson()));
       expect(find.text('Prévision (estimation)'), findsOneWidget);
       expect(find.textContaining('Sorties du mois : entre'), findsOneWidget);
