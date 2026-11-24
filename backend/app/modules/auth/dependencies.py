@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.email import ConsoleEmailSender, EmailSender, SmtpEmailSender
+from app.core.email import ConsoleEmailSender, EmailSender, SmtpEmailSender, smtp_ready
 from app.core.exceptions import AppError
 from app.core.security import decode_access_token
 from app.db.session import get_db
@@ -18,7 +18,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_email_sender() -> EmailSender:
     # Un vrai serveur SMTP s'il est configuré (production), sinon les logs (développement).
-    return SmtpEmailSender(settings) if settings.smtp_host else ConsoleEmailSender()
+    return SmtpEmailSender(settings) if smtp_ready(settings) else ConsoleEmailSender()
 
 
 def get_current_user(

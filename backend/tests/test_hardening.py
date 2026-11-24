@@ -198,6 +198,13 @@ def test_smtp_is_chosen_only_when_configured(monkeypatch) -> None:
     monkeypatch.setattr(settings, "smtp_host", None)
     assert isinstance(get_email_sender(), ConsoleEmailSender)
     monkeypatch.setattr(settings, "smtp_host", "smtp.example.com")
+    monkeypatch.setattr(settings, "smtp_user", None)
+    assert isinstance(get_email_sender(), SmtpEmailSender)
+    # .env copié sans mot de passe : on garde les codes dans les logs plutôt que de ne rien envoyer du tout.
+    monkeypatch.setattr(settings, "smtp_user", "moi@gmail.com")
+    monkeypatch.setattr(settings, "smtp_password", None)
+    assert isinstance(get_email_sender(), ConsoleEmailSender)
+    monkeypatch.setattr(settings, "smtp_password", "abcdefghijklmnop")
     assert isinstance(get_email_sender(), SmtpEmailSender)
 
 

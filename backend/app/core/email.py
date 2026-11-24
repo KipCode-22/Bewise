@@ -109,10 +109,17 @@ def deliver(config, message: EmailMessage) -> None:
         smtp.send_message(message)
 
 
+def smtp_ready(config) -> bool:
+    """SMTP utilisable : un hôte, et un mot de passe si un compte est indiqué (sinon on resterait sans aucun email)."""
+    return bool(config.smtp_host) and (not config.smtp_user or bool(config.smtp_password))
+
+
 def describe_email_mode(config) -> str:
     """Une ligne affichée au démarrage du serveur : on voit tout de suite si les emails partent vraiment."""
     if not config.smtp_host:
         return "Emails : mode développement (aucun SMTP_HOST) - les codes sont écrits ici, dans les logs."
+    if not smtp_ready(config):
+        return "Emails : SMTP_PASSWORD est vide - mode développement, les codes sont écrits ici, dans les logs."
     account = config.smtp_user or "sans authentification"
     return f"Emails : envoi réel par {config.smtp_host}:{config.smtp_port} (compte {account}, expéditeur {sender_address(config)})."
 

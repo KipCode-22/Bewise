@@ -51,6 +51,9 @@ def main() -> int:
             "le fichier .env À LA RACINE du projet (à côté de docker-compose.yml), puis relancez : docker compose up -d"
         )
         return 1
+    if settings.smtp_user and not settings.smtp_password:
+        print("\nSMTP_PASSWORD est vide : collez le mot de passe d'application Gmail dans .env, puis docker compose up -d")
+        return 1
     print(f"Mot de passe : {'renseigné (' + str(len(smtp_password(settings))) + ' caractères)' if settings.smtp_password else 'VIDE'}")
 
     message = EmailMessage()
