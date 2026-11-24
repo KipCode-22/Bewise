@@ -13,6 +13,7 @@ from app.modules.profiles.schemas import ProfileUpdate
 
 BALANCE_PAIR = "Le solde de départ et sa date doivent être renseignés ensemble."
 BALANCE_IN_FUTURE = "La date du solde de départ ne peut pas être dans le futur."
+PAYDAY_MONTHLY_ONLY = "Le jour de paie ne s'applique qu'à un revenu mensuel."
 
 
 def get_or_create(db: Session, user_id: uuid.UUID) -> UserProfile:
@@ -66,6 +67,15 @@ def update_profile(db: Session, user_id: uuid.UUID, payload: ProfileUpdate) -> U
             profile.debts_declared_at = None
         elif profile.debts_declared_at is None:
             profile.debts_declared_at = utcnow()
+
+    if "income_sources" in data:
+        sources = data.pop("income_sources") or []
+        # Sans doublon, dans un ordre stable : la colonne est un simple texte séparé par des virgules.
+        profile.income_sources = ",".join(dict.fromkeys(sources)) or None
+    final_frequency = data.get("income_frequency", profile.income_frequency)
+    final_payday = data.get("payday", profile.payday)
+    if final_payday is not None and final_frequency not in (None, "MONTHLY"):
+        raise AppError(422, PAYDAY_MONTHLY_ONLY)
 
     for key, value in data.items():
         setattr(profile, key, value)

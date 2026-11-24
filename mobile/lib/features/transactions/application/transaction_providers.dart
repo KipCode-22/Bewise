@@ -5,6 +5,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../alerts/application/alerts_providers.dart';
 import '../../dashboard/application/dashboard_providers.dart';
 import '../../forecasts/application/forecast_providers.dart';
+import '../../income/application/income_providers.dart';
 import '../../profile/application/profile_controller.dart';
 import '../data/transaction.dart';
 import '../data/transactions_api.dart';
@@ -107,6 +108,7 @@ void refreshMoneyData(Ref ref) {
   ref.invalidate(alertsProvider);
   ref.invalidate(forecastProvider);
   ref.invalidate(analysisProvider);
+  ref.invalidate(incomeInsightsProvider);
   ref.invalidate(recentTransactionsProvider);
   ref.invalidate(transactionListProvider);
 }

@@ -11,6 +11,7 @@ import '../../../shared/widgets/picker_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../dashboard/application/dashboard_providers.dart';
+import 'income_questions.dart';
 import '../application/profile_controller.dart';
 
 /// Profil et paramètres : nom, langue, date du prochain revenu. L'email et la devise sont en lecture seule.
@@ -131,6 +132,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   value: profile?.nextIncomeDate == null ? null : formatDate(profile!.nextIncomeDate!, locale),
                   icon: Icons.calendar_today_outlined,
                   onTap: _pickIncomeDate,
+                ),
+                const SizedBox(height: 16),
+                PickerField(
+                  label: t.myIncome,
+                  value: profile?.incomeFrequency == null ? null : t.incomeFrequencyLabel(profile!.incomeFrequency!),
+                  icon: Icons.payments_outlined,
+                  onTap: () => showIncomeQuestionsSheet(context),
                 ),
                 const SizedBox(height: 28),
                 _ReadOnlyRow(label: t.accountEmail, value: user?.email ?? '—'),

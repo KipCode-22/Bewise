@@ -107,3 +107,7 @@ Voir `docs/etape-8b.md`. Nouvel onglet « Prévisions ». Aucune nouvelle dépen
 ## Étape 9 : analyse des habitudes
 
 Voir `docs/etape-9.md`. Plus > Mes habitudes. Aucune migration, aucune nouvelle dépendance.
+
+## Étape 10 : revenus (questions adaptées, revenus irréguliers, plan d'épargne)
+
+Voir `docs/etape-10.md`. Migration `0009` à appliquer (`docker compose exec api alembic upgrade head`).

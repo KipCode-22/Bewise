@@ -14,6 +14,7 @@ from app.modules.debts.router import router as debts_router
 from app.modules.forecasts.router import router as forecasts_router
 from app.modules.goals.router import router as goals_router
 from app.modules.health.router import router as health_router
+from app.modules.income.router import router as income_router
 from app.modules.profiles.router import router as profiles_router
 from app.modules.recurring.router import router as recurring_router
 from app.modules.simulator.router import router as simulator_router
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(simulator_router)
     api_v1.include_router(forecasts_router)
     api_v1.include_router(analysis_router)
+    api_v1.include_router(income_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(admin_categories_router)
     app.include_router(api_v1)

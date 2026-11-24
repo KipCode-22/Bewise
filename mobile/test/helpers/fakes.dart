@@ -18,6 +18,8 @@ import 'package:bewise/features/debts/data/debts_api.dart';
 import 'package:bewise/features/forecasts/data/forecast.dart';
 import 'package:bewise/features/forecasts/data/forecasts_api.dart';
 import 'package:bewise/features/goals/data/goals_api.dart';
+import 'package:bewise/features/income/data/income_api.dart';
+import 'package:bewise/features/income/data/income_insights.dart';
 import 'package:bewise/features/goals/data/savings_goal.dart';
 import 'package:bewise/features/recurring/data/recurring_api.dart';
 import 'package:bewise/features/simulator/data/simulation.dart';
@@ -95,6 +97,14 @@ class FakeProfileApi implements ProfileApi {
           : profile.nextIncomeDate,
       onboardingCompleted: situation != null && balance != null && balanceDate != null,
       debtsQuestionAnswered: (changes['debts_question_answered'] as bool?) ?? profile.debtsQuestionAnswered,
+      incomeFrequency: changes.containsKey('income_frequency')
+          ? changes['income_frequency'] as String?
+          : profile.incomeFrequency,
+      usualIncome: changes.containsKey('usual_income') ? changes['usual_income'] as String? : profile.usualIncome,
+      payday: changes.containsKey('payday') ? changes['payday'] as int? : profile.payday,
+      incomeSources: changes.containsKey('income_sources')
+          ? (changes['income_sources'] as List).cast<String>()
+          : profile.incomeSources,
     );
     return profile;
   }
@@ -1085,6 +1095,114 @@ class FakeAnalysisApi implements AnalysisApi {
 }
 
 
+/// Revenus très variables d'un commerçant : référence prudente 90 000, loyer couvert, alimentation non couverte.
+Map<String, dynamic> fakeIncomeJson({bool sufficient = true, bool low = false}) {
+  final now = today();
+  Map<String, dynamic> month(int index, String total) => {
+        'date_from': toIsoDate(now.subtract(Duration(days: 30 * index + 29))),
+        'date_to': toIsoDate(now.subtract(Duration(days: 30 * index))),
+        'total': total,
+        'entries': 3,
+      };
+  if (!sufficient) {
+    return {
+      'currency': 'XAF',
+      'as_of': toIsoDate(now),
+      'situation': 'STUDENT',
+      'income_frequency': null,
+      'usual_income': null,
+      'payday': null,
+      'income_sources': [],
+      'sufficient_history': false,
+      'reference_from_declared': false,
+      'months': [],
+      'average': null,
+      'reference': null,
+      'lowest': null,
+      'highest': null,
+      'regularity': null,
+      'variability_pct': null,
+      'entries_per_month': null,
+      'low_income_period': false,
+      'essentials': [],
+      'essential_monthly': '0',
+      'reference_daily_budget': null,
+      'reserve': null,
+      'goal_plan': null,
+      'hypotheses': [
+        {'code': 'HISTORY_TOO_SHORT', 'value': '30', 'kind': 'number'},
+      ],
+    };
+  }
+  return {
+    'currency': 'XAF',
+    'as_of': toIsoDate(now),
+    'situation': 'ENTREPRENEUR',
+    'income_frequency': 'IRREGULAR',
+    'usual_income': null,
+    'payday': null,
+    'income_sources': ['BUSINESS'],
+    'sufficient_history': true,
+    'reference_from_declared': false,
+    'months': [month(0, low ? '20000' : '90000'), month(1, '130000'), month(2, '40000'), month(3, '220000')],
+    'average': '120000',
+    'reference': '90000',
+    'lowest': '40000',
+    'highest': '220000',
+    'regularity': 'VERY_VARIABLE',
+    'variability_pct': 61.2,
+    'entries_per_month': '3.0',
+    'low_income_period': low,
+    'essentials': [
+      {'kind': 'CHARGE', 'label': 'Loyer', 'code': 'housing', 'monthly': '50000', 'covered': true},
+      {'kind': 'SPENDING', 'label': 'Alimentation', 'code': 'food', 'monthly': '45000', 'covered': false},
+    ],
+    'essential_monthly': '95000',
+    'reference_daily_budget': '0',
+    'reserve': {
+      'target': '570000',
+      'months': 6,
+      'current': '0',
+      'surplus_last_month': '0',
+      'suggested_monthly': '0',
+      'goal_id': null,
+    },
+    'goal_plan': {
+      'capacity': '10000',
+      'required': '75000',
+      'fits': false,
+      'proposals': [
+        {
+          'goal_id': 'g-1',
+          'name': 'Scolarité',
+          'current_deadline': toIsoDate(now.add(const Duration(days: 60))),
+          'current_monthly': '30000',
+          'proposed_deadline': toIsoDate(now.add(const Duration(days: 180))),
+          'proposed_monthly': '10000',
+        },
+      ],
+    },
+    'hypotheses': [
+      {'code': 'MONTHS_OBSERVED', 'value': '4', 'kind': 'number'},
+      {'code': 'GOALS_NEED_CONSENT'},
+    ],
+  };
+}
+
+class FakeIncomeApi implements IncomeApi {
+  FakeIncomeApi({Map<String, dynamic>? json}) : json = json ?? fakeIncomeJson();
+
+  Map<String, dynamic> json;
+  int calls = 0;
+
+  @override
+  Future<IncomeInsights> insights() async {
+    calls++;
+    return IncomeInsights.fromJson(json);
+  }
+}
+
+
 AppAlert fakeAlert({
   String key = 'charge_overdue:ch-1:2026-11-10',
   String type = 'CHARGE_OVERDUE',
@@ -1152,6 +1270,7 @@ Widget buildTestApp({
   SimulatorApi? simulator,
   ForecastsApi? forecasts,
   AnalysisApi? analysis,
+  IncomeApi? income,
 }) {
   return ProviderScope(
     overrides: [
@@ -1169,6 +1288,7 @@ Widget buildTestApp({
       simulatorApiProvider.overrideWithValue(simulator ?? FakeSimulatorApi()),
       forecastsApiProvider.overrideWithValue(forecasts ?? FakeForecastsApi()),
       analysisApiProvider.overrideWithValue(analysis ?? FakeAnalysisApi()),
+      incomeApiProvider.overrideWithValue(income ?? FakeIncomeApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

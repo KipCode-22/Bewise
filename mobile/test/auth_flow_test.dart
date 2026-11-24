@@ -108,13 +108,22 @@ void main() {
     await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
 
-    // Étape 3 : prochain revenu (facultatif)
+    // Étape 3 : revenus, questions adaptées à la situation (facultatives)
+    expect(find.text('Quelles sont vos ressources ?'), findsOneWidget); // étudiant(e)
+    await tester.tap(find.text('Bourse ou allocation'));
+    await tester.pump();
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+
+    // Étape 4 : prochain revenu (facultatif)
     expect(find.text('Quand attendez-vous votre prochain revenu ?'), findsOneWidget);
     await tester.tap(find.text('Terminer'));
     await tester.pumpAndSettle();
 
     expect(profile.lastUpdate?['situation'], 'STUDENT');
     expect(profile.lastUpdate?['opening_balance'], '150000');
+    expect(profile.lastUpdate?['income_frequency'], 'MONTHLY'); // proposé pour un étudiant
+    expect(profile.lastUpdate?['income_sources'], ['SCHOLARSHIP']);
     expect(find.text('Bonjour, Alice'), findsOneWidget);
     // Le solde affiché (150 000 FCFA) : on cible ce texte précis, car d'autres montants en FCFA
     // (totaux du mois, budget du jour) sont aussi à l'écran. Le prédicat ignore le type d'espace

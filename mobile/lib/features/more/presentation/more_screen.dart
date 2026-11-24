@@ -126,6 +126,11 @@ class MoreScreen extends ConsumerWidget {
                       onTap: () => context.push(Routes.moreDebts),
                     ),
                     _MoreTile(
+                      icon: Icons.payments_outlined,
+                      label: t.myIncome,
+                      onTap: () => context.push(Routes.moreIncome),
+                    ),
+                    _MoreTile(
                       icon: Icons.query_stats_rounded,
                       label: t.analysisTitle,
                       onTap: () => context.push(Routes.moreAnalysis),

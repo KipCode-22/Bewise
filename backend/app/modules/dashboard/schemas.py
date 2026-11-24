@@ -63,6 +63,8 @@ class BudgetAssumptions(BaseModel):
     charges_included: bool
     reserved_included: bool  # somme mise de côté pour les objectifs actifs : déjà retranchée de `available`
     debts_included: bool = True
+    # La date du prochain revenu vient du jour de paie du profil (la date saisie était passée ou absente).
+    next_income_from_payday: bool = False
 
 
 class BudgetRead(BaseModel):

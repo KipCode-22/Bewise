@@ -29,9 +29,9 @@ Légende : ✅ fait · 🚧 en cours · ⏳ à faire · 🔁 décidé pour plus 
 | Simulateur de décision : immédiat / différé, scénarios, options de financement (§5.2) | étapes 7A, 7B | ✅ |
 | Prévisions : dépenses de la semaine et du mois, catégories en hausse, solde futur, capacité d'épargne, incertitude (§5.4, §6) | étapes 8A, 8B | ✅ |
 | Analyse des comportements : catégories principales, moyennes jour/semaine/mois, tendances, dépenses récurrentes et petits achats répétés, hausses inhabituelles, pistes d'économie non culpabilisantes (§5.3, §4.2) | étape 9 | ✅ |
-| Revenus irréguliers : fréquence et variation des entrées, revenu de référence prudent, charges essentielles prioritaires, réserve de sécurité, objectifs révisables (§5.5) | étape 10 | ⏳ |
-| Questions de revenus adaptées à la situation (salaire et date de paie, bourse, encaissements variables…) (§3.2) | étape 10 | ⏳ |
-| Plan d'épargne compatible avec les revenus observés, réajusté avec l'accord de l'utilisateur (§5.6) | étape 10 | ⏳ |
+| Revenus irréguliers : fréquence et variation des entrées, revenu de référence prudent, charges essentielles prioritaires, réserve de sécurité, objectifs révisables (§5.5) | étape 10 | ✅ |
+| Questions de revenus adaptées à la situation (salaire et date de paie, bourse, encaissements variables…) (§3.2) | étape 10 | ✅ |
+| Plan d'épargne compatible avec les revenus observés, réajusté avec l'accord de l'utilisateur (§5.6) | étape 10 | ✅ |
 
 ## Phase 4 – Administration et renforcement
 | Exigence | Où | Statut |

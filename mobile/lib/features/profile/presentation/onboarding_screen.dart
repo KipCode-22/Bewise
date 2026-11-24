@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/error_banner.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../application/profile_controller.dart';
+import 'income_questions.dart';
 
 const _situations = <(String, IconData)>[
   ('STUDENT', Icons.school_outlined),
@@ -20,7 +21,8 @@ const _situations = <(String, IconData)>[
   ('OTHER', Icons.more_horiz),
 ];
 
-/// Première configuration en trois étapes : situation, solde de départ, prochain revenu.
+/// Première configuration en quatre étapes : situation, solde de départ, revenus (questions adaptées à la situation,
+/// facultatives, cahier §3.2), prochain revenu.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -29,13 +31,16 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _totalSteps = 3;
+  static const _totalSteps = 4;
+  static const _incomeStep = 2;
 
   int _step = 0;
   String? _situation;
   final _amount = TextEditingController();
   DateTime _balanceDate = today();
   DateTime? _nextIncome;
+  late final IncomeAnswers _income;
+  String? _incomeAmountError;
   String? _amountError;
   String? _error;
   bool _saving = false;
@@ -53,10 +58,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _balanceDate = profile.openingBalanceDate ?? _balanceDate;
       _nextIncome = profile.nextIncomeDate;
     }
+    _income = IncomeAnswers.fromProfile(profile);
   }
 
   @override
   void dispose() {
+    _income.dispose();
     _amount.dispose();
     super.dispose();
   }
@@ -71,6 +78,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       setState(() => _amountError = t.amountInvalid);
       return;
     }
+    if (_step == _incomeStep && !_income.amountIsValid) {
+      setState(() => _incomeAmountError = t.amountInvalid);
+      return;
+    }
+    // En arrivant sur les revenus, le rythme proposé suit la situation choisie (s'il n'a pas déjà été choisi).
+    if (_step == 0 && _income.frequency == null) _income.frequency = defaultFrequencyFor(_situation);
     if (_step < _totalSteps - 1) {
       setState(() {
         _step++;
@@ -93,6 +106,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         'opening_balance': normalizeAmount(_amount.text),
         'opening_balance_date': toIsoDate(_balanceDate),
         'next_income_date': _nextIncome == null ? null : toIsoDate(_nextIncome!),
+        ..._income.toChanges(),
       });
       // Succès : le routeur détecte « onboarding terminé » et ouvre l'accueil.
     } on ApiException catch (e) {
@@ -202,7 +216,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             child: switch (_step) {
                               0 => _situationStep(t, theme),
                               1 => _balanceStep(t, theme),
-                              _ => _incomeStep(t, theme),
+                              _incomeStep => _incomeQuestionsStep(t, theme),
+                              _ => _nextIncomeStep(t, theme),
                             },
                           ),
                         ),
@@ -299,7 +314,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _incomeStep(AppStrings t, ThemeData theme) {
+  Widget _incomeQuestionsStep(AppStrings t, ThemeData theme) {
+    final currency = ref.watch(profileControllerProvider).value?.currency ?? 'XAF';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _header(theme, t.incomeStepTitle(_situation), t.incomeStepSubtitle),
+        IncomeQuestions(
+          answers: _income,
+          situation: _situation,
+          currency: currency,
+          amountError: _incomeAmountError,
+          onChanged: () => setState(() => _incomeAmountError = null),
+        ),
+      ],
+    );
+  }
+
+  Widget _nextIncomeStep(AppStrings t, ThemeData theme) {
     final locale = Localizations.localeOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

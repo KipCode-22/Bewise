@@ -1535,4 +1535,182 @@ class AppStrings {
   }
 
   String get seeAnalysis => _t('Analyser mes habitudes', 'Analyse my habits');
+
+  // ---------------------------------------------------------------- Revenus (étape 10)
+  String incomeFrequencyLabel(String code) {
+    switch (code) {
+      case 'MONTHLY':
+        return _t('Chaque mois', 'Every month');
+      case 'WEEKLY':
+        return _t('Chaque semaine', 'Every week');
+      case 'DAILY':
+        return _t('Chaque jour', 'Every day');
+      case 'IRREGULAR':
+        return _t('Variable, irrégulier', 'Variable, irregular');
+      default:
+        return _t('Pas de revenu régulier', 'No regular income');
+    }
+  }
+
+  String incomeSourceLabel(String code) {
+    switch (code) {
+      case 'SALARY':
+        return _t('Salaire', 'Salary');
+      case 'SCHOLARSHIP':
+        return _t('Bourse ou allocation', 'Scholarship or allowance');
+      case 'FAMILY_SUPPORT':
+        return _t('Aide familiale', 'Family support');
+      case 'BUSINESS':
+        return _t('Activité commerciale', 'Business');
+      case 'SIDE_ACTIVITY':
+        return _t('Activité secondaire', 'Side activity');
+      default:
+        return _t('Autre', 'Other');
+    }
+  }
+
+  String incomeStepTitle(String? situation) {
+    switch (situation) {
+      case 'EMPLOYEE':
+        return _t('Parlons de votre salaire', "Let's talk about your salary");
+      case 'STUDENT':
+        return _t('Quelles sont vos ressources ?', 'What are your resources?');
+      case 'ENTREPRENEUR':
+      case 'FREELANCE':
+        return _t('Comment arrivent vos encaissements ?', 'How does your money come in?');
+      case 'UNEMPLOYED':
+        return _t("Avez-vous des aides ou des rentrées d'argent ?", 'Do you have any support or money coming in?');
+      default:
+        return _t('Parlons de vos revenus', "Let's talk about your income");
+    }
+  }
+
+  String get incomeStepSubtitle => _t(
+        'Facultatif. Cela aide beWise à adapter votre budget et ses conseils. Vous pourrez le modifier plus tard.',
+        'Optional. It helps beWise adapt your budget and its advice. You can change it later.',
+      );
+  String get incomeFrequencyTitle => _t("À quel rythme recevez-vous de l'argent ?", 'How often do you receive money?');
+  String usualIncomeLabel(String? frequency) => frequency == 'IRREGULAR'
+      ? _t('En moyenne par mois (facultatif)', 'On average per month (optional)')
+      : _t('Montant habituel par mois (facultatif)', 'Usual amount per month (optional)');
+  String get paydayLabel => _t('Jour de paie habituel', 'Usual payday');
+  String paydayValue(int day) => _t('Le $day du mois', 'On day $day of the month');
+  String get paydayNone => _t('Non précisé', 'Not specified');
+  String get incomeSourcesTitle => _t('Vos sources de revenus', 'Your sources of income');
+  String get myIncome => _t('Mes revenus', 'My income');
+  String get incomeAnswersTitle => _t('Vos réponses', 'Your answers');
+  String get incomeSaved => _t('Réponses enregistrées', 'Answers saved');
+  String get budgetFromPayday =>
+      _t('Date du prochain revenu tirée de votre jour de paie.', 'Next income date taken from your payday.');
+
+  String get incomeIntro => _t(
+        "Quand les revenus varient, beWise vous aide à vivre sur un revenu prudent et à mettre de côté pendant les bons mois.",
+        'When income varies, beWise helps you live on a prudent income and set money aside in good months.',
+      );
+  String get incomeError => _t("Impossible de charger l'analyse des revenus.", "Couldn't load the income analysis.");
+  String get incomeHistoryShort => _t(
+        "Pas encore assez de revenus enregistrés pour analyser leur rythme. Indiquez votre revenu habituel : il servira de référence en attendant.",
+        'Not enough income recorded yet to analyse its rhythm. Enter your usual income: it will serve as a reference meanwhile.',
+      );
+  String regularityLabel(String code) {
+    switch (code) {
+      case 'STABLE':
+        return _t('Revenus réguliers', 'Regular income');
+      case 'VARIABLE':
+        return _t('Revenus variables', 'Variable income');
+      default:
+        return _t('Revenus très variables', 'Very variable income');
+    }
+  }
+
+  String incomeAverageLine(String average, String low, String high) =>
+      _t('En moyenne $average par mois (de $low à $high)', 'On average $average a month (from $low to $high)');
+  String incomeEntriesLine(String count) =>
+      _t("Environ $count entrées d'argent par mois", 'About $count payments in a month');
+  String get referenceIncomeTitle => _t('Revenu de référence prudent', 'Prudent reference income');
+  String get referenceIncomeExplain => _t(
+        "Un mois « plutôt mauvais » parmi ceux observés (le 2e plus bas) : en vivant sur ce montant, les mauvais mois ne vous prennent pas au dépourvu.",
+        'A “rather bad” month among those observed (the 2nd lowest): living on this amount, bad months do not catch you off guard.',
+      );
+  String get referenceFromDeclared => _t(
+        "D'après le revenu habituel que vous avez indiqué (pas encore assez d'historique).",
+        'Based on the usual income you entered (not enough history yet).',
+      );
+  String referenceDailyLine(String amount) =>
+      _t("Après l'essentiel, cela laisse environ $amount par jour.", 'After essentials, this leaves about $amount a day.');
+  String get lowIncomeTitle => _t('Période de faibles revenus', 'Low-income period');
+  String get lowIncomeBody => _t(
+        'Ces 30 derniers jours, vos revenus sont nettement sous votre référence. Priorité aux dépenses essentielles ci-dessous ; vous pouvez aussi revoir vos objectifs.',
+        'Over the last 30 days, your income is well below your reference. Essentials below come first; you can also review your goals.',
+      );
+  String get essentialsTitle => _t('Vos dépenses essentielles, par priorité', 'Your essential spending, by priority');
+  String essentialKind(String code) {
+    switch (code) {
+      case 'CHARGE':
+        return _t('Charge', 'Bill');
+      case 'DEBT':
+        return _t('Échéance de dette', 'Debt payment');
+      default:
+        return _t('Dépenses courantes', 'Everyday spending');
+    }
+  }
+
+  String get essentialCovered => _t('couverte', 'covered');
+  String get essentialNotCovered => _t('non couverte par le revenu prudent', 'not covered by the prudent income');
+  String essentialTotal(String amount) => _t('Total essentiel : $amount par mois', 'Essentials total: $amount a month');
+  String get reserveTitle => _t('Réserve de sécurité', 'Safety reserve');
+  String reserveTarget(String target, int months) => _t(
+        'Objectif conseillé : $target ($months mois de dépenses essentielles)',
+        'Suggested target: $target ($months months of essential spending)',
+      );
+  String reserveCurrent(String amount) => _t('Déjà de côté : $amount', 'Already set aside: $amount');
+  String reserveSuggest(String amount) => _t(
+        'Le dernier mois a rapporté $amount de plus que votre référence : le mettre de côté rapprocherait votre réserve.',
+        'Last month brought $amount more than your reference: setting it aside would grow your reserve.',
+      );
+  String get reserveNoSurplus => _t(
+        'Les bons mois, mettez de côté ce qui dépasse votre revenu de référence.',
+        'In good months, set aside what goes beyond your reference income.',
+      );
+  String get createReserve => _t('Créer ma réserve de sécurité', 'Create my safety reserve');
+  String get reserveGoalName => _t('Réserve de sécurité', 'Safety reserve');
+  String get goalPlanTitle => _t('Vos objectifs et vos revenus', 'Your goals and your income');
+  String goalPlanFits(String capacity, String required) => _t(
+        "Vos objectifs demandent $required par mois : votre revenu prudent le permet (il reste $capacity après l'essentiel).",
+        'Your goals need $required a month: your prudent income allows it ($capacity left after essentials).',
+      );
+  String goalPlanShort(String capacity, String required) => _t(
+        "Vos objectifs demandent $required par mois, mais il ne reste que $capacity après l'essentiel avec votre revenu prudent.",
+        'Your goals need $required a month, but only $capacity is left after essentials with your prudent income.',
+      );
+  String goalProposalLine(String name, String current, String proposed, String monthly) => _t(
+        '« $name » : repousser au $proposed ($monthly par mois) au lieu du $current',
+        '“$name”: move to $proposed ($monthly a month) instead of $current',
+      );
+  String get acceptProposal => _t('Accepter', 'Accept');
+  String get proposalAccepted => _t('Échéance mise à jour', 'Deadline updated');
+  String get goalPlanConsent => _t(
+        "beWise ne modifie rien sans votre accord : chaque proposition ne s'applique que si vous l'acceptez.",
+        'beWise changes nothing without your consent: each proposal only applies if you accept it.',
+      );
+  String incomeHypothesis(String code, String value) {
+    switch (code) {
+      case 'MONTHS_OBSERVED':
+        return _t('Analyse sur $value mois.', 'Analysis over $value months.');
+      case 'REFERENCE_RULE':
+        return _t('Revenu de référence : le 2e mois le plus bas observé.', 'Reference income: the 2nd lowest month observed.');
+      case 'REFERENCE_FROM_DECLARED':
+        return _t('Référence : votre revenu habituel déclaré ($value).', 'Reference: your declared usual income ($value).');
+      case 'ESSENTIALS_FIRST':
+        return _t('Les dépenses essentielles passent en premier.', 'Essential spending comes first.');
+      case 'RESERVE_MONTHS':
+        return _t('Réserve conseillée : $value mois de dépenses essentielles.', 'Suggested reserve: $value months of essential spending.');
+      case 'GOALS_NEED_CONSENT':
+        return _t("Aucun objectif n'est modifié sans votre accord.", 'No goal is changed without your consent.');
+      case 'HISTORY_TOO_SHORT':
+        return _t("Il faut au moins $value jours d'historique.", 'At least $value days of history are needed.');
+      default:
+        return value.isEmpty ? code : '$code : $value';
+    }
+  }
 }

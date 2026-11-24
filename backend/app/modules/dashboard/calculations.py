@@ -16,6 +16,17 @@ EXHAUSTED = "EXHAUSTED"  # plus rien de disponible avant le prochain revenu
 AVERAGE_WINDOW_DAYS = 30  # la dépense quotidienne moyenne se mesure sur les 30 derniers jours
 
 
+def next_payday(reference: date, payday: int) -> date:
+    """Prochain jour de paie à partir de `reference` (inclus). Le 31 donne le dernier jour d'un mois plus court."""
+    year, month = reference.year, reference.month
+    for _ in range(2):
+        candidate = date(year, month, min(payday, monthrange(year, month)[1]))
+        if candidate >= reference:
+            return candidate
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return candidate
+
+
 def month_bounds(year: int, month: int) -> tuple[date, date]:
     """Premier et dernier jour d'un mois (gère les années bissextiles)."""
     return date(year, month, 1), date(year, month, monthrange(year, month)[1])

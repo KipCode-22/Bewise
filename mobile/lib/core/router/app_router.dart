@@ -24,6 +24,7 @@ import '../../features/goals/presentation/goal_detail_screen.dart';
 import '../../features/goals/presentation/goal_form_screen.dart';
 import '../../features/goals/presentation/goals_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/income/presentation/income_screen.dart';
 import '../../features/more/presentation/coming_soon_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
 import '../../features/profile/application/profile_controller.dart';
@@ -61,6 +62,7 @@ abstract final class Routes {
   static const moreGoals = '/more/goals';
   static const moreDebts = '/more/debts';
   static const moreAnalysis = '/more/analysis';
+  static const moreIncome = '/more/income';
   static const moreDebtStrategy = '/more/debts/strategy';
   static const moreSimulator = '/more/simulator';
   static const moreAdmin = '/more/admin';
@@ -175,6 +177,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
                 GoRoute(path: 'simulator', builder: (context, state) => const SimulatorScreen()),
                 GoRoute(path: 'analysis', builder: (context, state) => const AnalysisScreen()),
+                GoRoute(path: 'income', builder: (context, state) => const IncomeScreen()),
                 GoRoute(
                   path: 'admin',
                   // Un lien direct ne doit pas ouvrir l'administration à un utilisateur ordinaire.

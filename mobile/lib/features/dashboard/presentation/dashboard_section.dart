@@ -176,6 +176,8 @@ class BudgetCard extends ConsumerWidget {
                 ),
                 style: theme.textTheme.bodyMedium?.copyWith(color: onCard),
               ),
+            if (budget.nextIncomeFromPayday)
+              Text(t.budgetFromPayday, style: theme.textTheme.bodySmall?.copyWith(color: onCard)),
             if (asDouble(budget.debtsDue) > 0)
               Text(
                 t.budgetDebtsLine(formatMoney(budget.debtsDue, currency, locale)),

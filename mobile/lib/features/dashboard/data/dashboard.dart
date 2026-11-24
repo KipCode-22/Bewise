@@ -127,6 +127,7 @@ class BudgetEstimate {
     this.reserved = '0',
     this.debtsDue = '0',
     this.debtsIncluded = false,
+    this.nextIncomeFromPayday = false,
     this.chargesUntil,
     this.perDay,
     this.daysLeft,
@@ -152,6 +153,9 @@ class BudgetEstimate {
   /// Échéances de DETTES à verser avant `chargesUntil` (retards compris). Les créances n'y sont jamais.
   final String debtsDue;
   final bool debtsIncluded;
+
+  /// La date du prochain revenu vient du jour de paie du profil (la date saisie était passée ou absente).
+  final bool nextIncomeFromPayday;
   final DateTime? chargesUntil;
 
   factory BudgetEstimate.fromJson(Map<String, dynamic> json) {
@@ -169,6 +173,7 @@ class BudgetEstimate {
       reserved: assumptions['reserved']?.toString() ?? '0',
       debtsDue: assumptions['debts_due']?.toString() ?? '0',
       debtsIncluded: assumptions['debts_included'] as bool? ?? false,
+      nextIncomeFromPayday: assumptions['next_income_from_payday'] as bool? ?? false,
       chargesUntil: assumptions['charges_until'] == null ? null : DateTime.parse(assumptions['charges_until'] as String),
     );
   }

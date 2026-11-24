@@ -42,6 +42,7 @@ class BudgetInputs:
 
     balance: BalanceRead
     next_income_date: date | None
+    next_income_from_payday: bool
     horizon: date  # prochain revenu (s'il est connu et pas dépassé), sinon dans 30 jours
     charges_due: Decimal
     debts_due: Decimal
@@ -51,6 +52,11 @@ class BudgetInputs:
 def budget_inputs(db: Session, user: User, reference: date) -> BudgetInputs:
     profile = profiles_repo.get_by_user_id(db, user.id)
     next_income = profile.next_income_date if profile else None
+    from_payday = False
+    # Salarié avec un jour de paie (cahier §3.2) : une date passée ou absente est remplacée par la prochaine paie.
+    if profile is not None and profile.payday and (next_income is None or next_income < reference):
+        next_income = calculations.next_payday(reference, profile.payday)
+        from_payday = True
     # Charges et échéances à payer avant le prochain revenu (ou dans les 30 jours si on ne le connaît pas).
     horizon = (
         next_income
@@ -60,6 +66,7 @@ def budget_inputs(db: Session, user: User, reference: date) -> BudgetInputs:
     return BudgetInputs(
         balance=transactions_service.balance(db, user),
         next_income_date=next_income,
+        next_income_from_payday=from_payday,
         horizon=horizon,
         charges_due=recurring_service.charges_due_total(db, user.id, as_of=reference, horizon=horizon),
         debts_due=debts_service.debts_due_total(db, user.id, as_of=reference, horizon=horizon),
@@ -180,6 +187,7 @@ def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None
                 charges_included=True,
                 reserved_included=True,
                 debts_included=True,
+                next_income_from_payday=inputs.next_income_from_payday,
             ),
         ),
         debts=debts_service.summary(db, user.id, as_of=reference, month=(date_from, date_to)),
