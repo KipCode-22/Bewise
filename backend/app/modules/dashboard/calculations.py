@@ -13,6 +13,8 @@ DATE_PASSED = "DATE_PASSED"  # la date renseignée est déjà passée : l'inform
 OK = "OK"
 EXHAUSTED = "EXHAUSTED"  # plus rien de disponible avant le prochain revenu
 
+AVERAGE_WINDOW_DAYS = 30  # la dépense quotidienne moyenne se mesure sur les 30 derniers jours
+
 
 def month_bounds(year: int, month: int) -> tuple[date, date]:
     """Premier et dernier jour d'un mois (gère les années bissextiles)."""

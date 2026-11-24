@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -7,6 +8,7 @@ from app.core.clock import utcnow
 from app.core.exceptions import AppError
 from app.modules.dashboard import calculations, repository
 from app.modules.dashboard.schemas import (
+    BalanceRead,
     BudgetAssumptions,
     BudgetRead,
     CategoryShare,
@@ -33,6 +35,49 @@ ZERO = Decimal("0")
 FALLBACK_HORIZON_DAYS = 30  # sans date de prochain revenu, on regarde les 30 prochains jours
 
 
+@dataclass(frozen=True)
+class BudgetInputs:
+    """Tout ce qui entre dans le budget du jour, à une date de référence. Utilisé par le tableau de bord, les
+    alertes et le simulateur : un seul calcul, donc aucune contradiction possible entre les écrans."""
+
+    balance: BalanceRead
+    next_income_date: date | None
+    horizon: date  # prochain revenu (s'il est connu et pas dépassé), sinon dans 30 jours
+    charges_due: Decimal
+    debts_due: Decimal
+    reserved: Decimal
+
+
+def budget_inputs(db: Session, user: User, reference: date) -> BudgetInputs:
+    profile = profiles_repo.get_by_user_id(db, user.id)
+    next_income = profile.next_income_date if profile else None
+    # Charges et échéances à payer avant le prochain revenu (ou dans les 30 jours si on ne le connaît pas).
+    horizon = (
+        next_income
+        if next_income is not None and next_income >= reference
+        else reference + timedelta(days=FALLBACK_HORIZON_DAYS)
+    )
+    return BudgetInputs(
+        balance=transactions_service.balance(db, user),
+        next_income_date=next_income,
+        horizon=horizon,
+        charges_due=recurring_service.charges_due_total(db, user.id, as_of=reference, horizon=horizon),
+        debts_due=debts_service.debts_due_total(db, user.id, as_of=reference, horizon=horizon),
+        reserved=goals_service.reserved_total(db, user),
+    )
+
+
+AVERAGE_WINDOW_DAYS = calculations.AVERAGE_WINDOW_DAYS
+
+
+def average_daily_expense(db: Session, user: User, reference: date) -> Decimal:
+    """Dépense quotidienne moyenne des 30 derniers jours (dépenses confirmées seulement)."""
+    spent = transactions_repo.aggregate(
+        db, user.id, reference - timedelta(days=AVERAGE_WINDOW_DAYS - 1), reference
+    ).expense
+    return spent / AVERAGE_WINDOW_DAYS
+
+
 def _label(year: int, month: int) -> str:
     return f"{year:04d}-{month:02d}"
 
@@ -53,7 +98,8 @@ def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None
     prev_year, prev_mon = calculations.previous_month(year, mon)
     prev_from, prev_to = calculations.month_bounds(prev_year, prev_mon)
 
-    balance = transactions_service.balance(db, user)
+    inputs = budget_inputs(db, user, reference)
+    balance = inputs.balance
     totals = transactions_repo.aggregate(db, user.id, date_from, date_to)
     previous = transactions_repo.aggregate(db, user.id, prev_from, prev_to)
 
@@ -86,17 +132,8 @@ def get_dashboard(db: Session, user: User, month: str | None, as_of: date | None
             )
             day += timedelta(days=1)
 
-    profile = profiles_repo.get_by_user_id(db, user.id)
-    next_income = profile.next_income_date if profile else None
-    # Charges à payer avant le prochain revenu (ou dans les 30 jours si on ne le connaît pas).
-    horizon = (
-        next_income
-        if next_income is not None and next_income >= reference
-        else reference + timedelta(days=FALLBACK_HORIZON_DAYS)
-    )
-    charges_due = recurring_service.charges_due_total(db, user.id, as_of=reference, horizon=horizon)
-    debts_due = debts_service.debts_due_total(db, user.id, as_of=reference, horizon=horizon)
-    reserved = goals_service.reserved_total(db, user)
+    next_income, horizon = inputs.next_income_date, inputs.horizon
+    charges_due, debts_due, reserved = inputs.charges_due, inputs.debts_due, inputs.reserved
     budget = calculations.compute_budget(
         balance=balance.balance,
         charges_due=charges_due,

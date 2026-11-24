@@ -87,3 +87,7 @@ Voir `docs/etape-6a.md`. Migration `0008` à appliquer (`docker compose exec api
 ## Étape 6B : dettes et créances (mobile)
 
 Voir `docs/etape-6b.md`. Aucune nouvelle dépendance Flutter : `flutter pub get` suffit (backend de l'étape 6A requis).
+
+## Étape 7A : simulateur de décision financière (serveur)
+
+Voir `docs/etape-7a.md`. Aucune migration. Le cahier des charges est dans `docs/cahier-des-charges.md`.

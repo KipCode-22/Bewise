@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +15,6 @@ from app.modules.debts.models import DebtDirection
 from app.modules.goals import repository as goals_repository
 from app.modules.goals import service as goals_service
 from app.modules.recurring import repository as recurring_repository
-from app.modules.transactions import repository as transactions_repository
 from app.modules.users.models import User
 
 
@@ -30,10 +29,7 @@ def list_alerts(db: Session, user: User, as_of: date | None, include_dismissed: 
     reference = as_of or utcnow().date()
     budget = dashboard.budget
 
-    spent = transactions_repository.aggregate(
-        db, user.id, reference - timedelta(days=calc.AVERAGE_WINDOW_DAYS - 1), reference
-    ).expense
-    average_daily_expense = spent / calc.AVERAGE_WINDOW_DAYS
+    average_daily_expense = dashboard_service.average_daily_expense(db, user, reference)
 
     charges = [
         calc.ChargeFacts(id=c.id, name=c.name, amount=c.amount, next_due_date=c.next_due_date)

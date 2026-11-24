@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from app.modules.dashboard.calculations import AVERAGE_WINDOW_DAYS as DASHBOARD_AVERAGE_WINDOW_DAYS
+
 # AlertItem possède un champ nommé « date ». Dans le corps d'une classe, `date: date | None = None` affecte
 # d'abord la valeur par défaut (None) puis évalue l'annotation : « date » vaut alors None et Python 3.12 lève
 # « unsupported operand type(s) for |: 'NoneType' and 'NoneType' » à l'import. D'où cet alias du type.
@@ -34,7 +36,7 @@ _SEVERITY_RANK = {HIGH: 0, MEDIUM: 1}
 # --- Seuils (règles à valider avec le client : le cahier §14 demande de les définir précisément) ---
 DUE_SOON_DAYS = 3  # une charge est « proche » jusqu'à 3 jours avant son échéance
 LOW_BUDGET_RATIO = Decimal("0.5")  # budget du jour < 50 % de la dépense quotidienne moyenne
-AVERAGE_WINDOW_DAYS = 30  # la dépense moyenne se mesure sur les 30 derniers jours
+AVERAGE_WINDOW_DAYS = DASHBOARD_AVERAGE_WINDOW_DAYS  # défini une seule fois, avec le budget du jour
 GOAL_RISK_DAYS = 14  # un objectif est « à risque » s'il reste 14 jours ou moins...
 GOAL_RISK_PROGRESS = 50.0  # ...et que moins de 50 % de la cible est atteint
 DEBT_DUE_SOON_DAYS = 7  # une échéance de dette (ou de créance) est « proche » jusqu'à 7 jours avant
