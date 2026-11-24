@@ -120,3 +120,9 @@ Voir `docs/etape-11.md`. Migration `0010` à appliquer (`docker compose exec api
 
 Voir `docs/etape-12.md`. Migration `0011` à appliquer (`docker compose exec api alembic upgrade head`). Nouvelles
 variables facultatives dans `.env.example` (`ADMIN_2FA_REQUIRED`, `SMTP_*`). Police Sora désormais embarquée.
+
+## Étape 13 : guide d'utilisation, statistiques d'administration, APK
+
+Voir `docs/etape-13.md`. Migration `0012` à appliquer (`docker compose exec api alembic upgrade head`).
+Plus > Guide d'utilisation ; Administration : utilisateurs connectés maintenant ; adresse du serveur réglable sur
+l'écran de connexion (pour l'APK installé sur un téléphone).

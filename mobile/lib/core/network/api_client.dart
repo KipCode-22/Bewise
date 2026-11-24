@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
+import '../config/server_address.dart';
 import '../storage/token_storage.dart';
 import 'auth_interceptor.dart';
 
@@ -43,7 +44,8 @@ Dio buildApiClient({
 
 final apiClientProvider = Provider<Dio>((ref) {
   return buildApiClient(
-    baseUrl: AppConfig.apiUrl,
+    // Recréé quand l'adresse du serveur change (écran de connexion > Serveur).
+    baseUrl: '${ref.watch(serverAddressProvider)}${AppConfig.apiPrefix}',
     storage: ref.watch(tokenStorageProvider),
     onSessionExpired: () => ref.read(sessionExpiredSignalProvider.notifier).fire(),
   );

@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/auth_scaffold.dart';
 import '../../../shared/widgets/error_banner.dart';
 import '../../../shared/widgets/primary_button.dart';
+import '../../../shared/widgets/server_address_button.dart';
 import '../../security/presentation/otp_field.dart';
 import '../application/auth_controller.dart';
 
@@ -149,6 +150,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             TextButton(onPressed: () => context.go(Routes.register), child: Text(t.createAccount)),
           ],
         ),
+        const SizedBox(height: 8),
+        const Center(child: ServerAddressButton()),
       ],
     );
   }

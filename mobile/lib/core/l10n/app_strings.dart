@@ -2018,4 +2018,20 @@ class AppStrings {
         "Touchez une rubrique pour voir comment elle fonctionne. Vous pouvez revenir ici à tout moment depuis « Plus ».",
         'Tap a topic to see how it works. You can come back here anytime from "More".',
       );
+
+  // Adresse du serveur (écran de connexion)
+  String serverLabel(String address) => _t('Serveur : $address', 'Server: $address');
+  String get serverTitle => _t('Adresse du serveur', 'Server address');
+  String get serverHelp => _t(
+        "L'adresse de l'ordinateur où tourne le serveur beWise, avec le port. Sur le même Wi-Fi, c'est l'adresse IP locale du PC (commande ipconfig sous Windows), par exemple http://192.168.1.20:8000.",
+        'The address of the computer running the beWise server, with the port. On the same Wi-Fi, it is the PC\'s local IP address (ipconfig on Windows), for example http://192.168.1.20:8000.',
+      );
+  String get serverFieldLabel => _t('Adresse', 'Address');
+  String get serverCheckAndSave => _t('Vérifier et enregistrer', 'Check and save');
+  String get serverInvalid => _t('Adresse invalide. Exemple : http://192.168.1.20:8000', 'Invalid address. Example: http://192.168.1.20:8000');
+  String get serverUnreachable => _t(
+        "Aucun serveur beWise ne répond à cette adresse. Vérifiez que le serveur est lancé, que le téléphone est sur le même Wi-Fi que le PC, et que le pare-feu Windows autorise le port 8000.",
+        'No beWise server answers at this address. Check that the server is running, that the phone is on the same Wi-Fi as the PC, and that the Windows firewall allows port 8000.',
+      );
+  String get serverSaved => _t('Adresse du serveur enregistrée', 'Server address saved');
 }

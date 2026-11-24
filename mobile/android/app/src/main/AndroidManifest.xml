@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Joindre le serveur beWise (sans elle, l'APK final ne peut faire aucune requête). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- usesCleartextTraffic : autorise http:// (serveur sur le réseau local, ex. http://192.168.1.20:8000).
+         En production, servir l'API en https:// et retirer cette ligne. -->
     <application
-        android:label="bewise"
+        android:label="beWise"
+        android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

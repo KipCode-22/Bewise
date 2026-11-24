@@ -1,4 +1,5 @@
 import 'package:bewise/app.dart';
+import 'package:bewise/core/config/server_address.dart';
 import 'package:bewise/features/admin/data/admin_api.dart';
 import 'package:bewise/features/admin/data/admin_models.dart';
 import 'package:bewise/core/network/api_exception.dart';
@@ -1494,6 +1495,8 @@ Widget buildTestApp({
   IncomeApi? income,
   AdminApi? admin,
   TwoFactorApi? twoFactor,
+  ServerAddressStore? serverStore,
+  ServerCheck? serverCheck,
 }) {
   return ProviderScope(
     overrides: [
@@ -1517,6 +1520,8 @@ Widget buildTestApp({
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),
+      serverAddressStoreProvider.overrideWithValue(serverStore ?? InMemoryServerAddressStore()),
+      serverCheckProvider.overrideWithValue(serverCheck ?? (_) async => true),
     ],
     child: const BeWiseApp(),
   );
