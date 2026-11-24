@@ -17,6 +17,7 @@ import '../../features/debts/presentation/debt_form_screen.dart';
 import '../../features/debts/presentation/debt_strategy_screen.dart';
 import '../../features/debts/presentation/debts_question_screen.dart';
 import '../../features/debts/presentation/debts_screen.dart';
+import '../../features/forecasts/presentation/forecasts_screen.dart';
 import '../../features/goals/data/savings_goal.dart';
 import '../../features/goals/presentation/goal_detail_screen.dart';
 import '../../features/goals/presentation/goal_form_screen.dart';
@@ -50,6 +51,7 @@ abstract final class Routes {
   static const home = '/';
   static const transactions = '/transactions';
   static const budget = '/budget';
+  static const forecasts = '/forecasts';
   static const more = '/more';
   static const moreProfile = '/more/profile';
   static const moreWallets = '/more/wallets';
@@ -127,6 +129,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: Routes.transactions, builder: (context, state) => const TransactionsScreen()),
           ],
         AppTab.budget => [GoRoute(path: Routes.budget, builder: (context, state) => const BudgetScreen())],
+        AppTab.forecasts => [GoRoute(path: Routes.forecasts, builder: (context, state) => const ForecastsScreen())],
         AppTab.more => [
             GoRoute(
               path: Routes.more,

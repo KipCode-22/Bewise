@@ -12,6 +12,7 @@ enum AppTab {
   home(Icons.home_outlined, Icons.home_rounded),
   transactions(Icons.receipt_long_outlined, Icons.receipt_long_rounded),
   budget(Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+  forecasts(Icons.insights_outlined, Icons.insights_rounded),
   more(Icons.more_horiz_rounded, Icons.more_horiz_rounded);
 
   const AppTab(this.icon, this.selectedIcon);
@@ -23,6 +24,7 @@ enum AppTab {
         AppTab.home => t.tabHome,
         AppTab.transactions => t.tabTransactions,
         AppTab.budget => t.tabBudget,
+        AppTab.forecasts => t.tabForecasts,
         AppTab.more => t.tabMore,
       };
 }

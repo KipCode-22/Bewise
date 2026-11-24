@@ -1307,4 +1307,146 @@ class AppStrings {
         "Aucune dépense dans cette catégorie sur la période : rien à économiser ici.",
         'No spending in this category over the period: nothing to save here.',
       );
+
+  // ---------------------------------------------------------------- Prévisions (étape 8)
+  String get tabForecasts => _t('Prévisions', 'Forecasts');
+  String get forecastIntro => _t(
+        'Estimations tirées de vos habitudes : elles sont distinctes de vos opérations réelles et ne remplacent pas vos décisions.',
+        'Estimates drawn from your habits: they are separate from your real records and do not replace your decisions.',
+      );
+  String get forecastError => _t('Impossible de charger les prévisions.', "Couldn't load the forecasts.");
+  String forecastHistoryShort(int days) => _t(
+        "Pas encore assez d'historique ($days jours) : beWise a besoin d'au moins un mois de dépenses pour faire des prévisions. En attendant, votre budget du jour reste disponible.",
+        'Not enough history yet ($days days): beWise needs at least a month of spending to forecast. Meanwhile, your daily budget is still available.',
+      );
+  String uncertaintyLabel(String code) {
+    switch (code) {
+      case 'LOW':
+        return _t('Incertitude faible', 'Low uncertainty');
+      case 'MEDIUM':
+        return _t('Incertitude moyenne', 'Medium uncertainty');
+      default:
+        return _t('Incertitude forte', 'High uncertainty');
+    }
+  }
+
+  String uncertaintyExplain(String code, int days) {
+    switch (code) {
+      case 'LOW':
+        return _t('Calculé sur $days jours ; vos dépenses varient peu d\'une semaine à l\'autre.',
+            'Based on $days days; your spending varies little from week to week.');
+      case 'MEDIUM':
+        return _t('Calculé sur $days jours ; vos dépenses varient assez d\'une semaine à l\'autre.',
+            'Based on $days days; your spending varies quite a bit from week to week.');
+      default:
+        return _t('Calculé sur $days jours ; historique court ou dépenses très variables : prenez ces chiffres avec prudence.',
+            'Based on $days days; short history or very variable spending: treat these figures with care.');
+    }
+  }
+
+  String get forecastBalanceTitle => _t('Votre solde dans les 30 prochains jours', 'Your balance over the next 30 days');
+  String get forecastLegendMid => _t('Estimation', 'Estimate');
+  String get forecastLegendRange => _t('Fourchette', 'Range');
+  String get forecastLegendExpected => _t('Si vos entrées attendues arrivent', 'If expected money comes in');
+  String forecastLowest(String amount, String date) =>
+      _t('Point le plus bas : $amount le $date', 'Lowest point: $amount on $date');
+  String forecastRiskLikely(String date) => _t(
+        'Votre solde risque de passer sous zéro vers le $date.',
+        'Your balance is likely to go below zero around $date.',
+      );
+  String forecastRiskPossible(String date) => _t(
+        'Si vos dépenses sont plus élevées que d\'habitude, votre solde pourrait passer sous zéro vers le $date.',
+        'If you spend more than usual, your balance could go below zero around $date.',
+      );
+  String get forecastNoRisk => _t('Votre solde reste positif sur la période.', 'Your balance stays positive over the period.');
+  String forecastNextIncomeUnknown(String date) => _t(
+        "Votre prochain revenu (le $date) n'est pas compté, faute de montant : enregistrez-le comme revenu attendu pour le voir sur la courbe.",
+        'Your next income (on $date) is not counted as its amount is unknown: record it as expected income to see it on the curve.',
+      );
+  String get forecastChartLabel => _t(
+        'Graphique du solde prévu pour les 30 prochains jours, avec sa fourchette',
+        'Chart of the expected balance over the next 30 days, with its range',
+      );
+  String get forecastWeekTitle => _t('Les 7 prochains jours', 'The next 7 days');
+  String get forecastMonthTitle => _t('Ce mois-ci', 'This month');
+  String forecastBetween(String low, String high) => _t('Entre $low et $high', 'Between $low and $high');
+  String forecastAbout(String amount) => _t('environ $amount', 'about $amount');
+  String forecastAlreadySpent(String amount) => _t('Déjà sorti : $amount', 'Already spent: $amount');
+  String forecastScheduled(String amount) =>
+      _t('Charges et échéances prévues : $amount', 'Scheduled bills and debt payments: $amount');
+  String forecastVariable(String amount) =>
+      _t('Dépenses courantes estimées : $amount', 'Estimated everyday spending: $amount');
+  String forecastDailyAverage(String amount) => _t(
+        'Vous dépensez en moyenne $amount par jour, hors charges récurrentes.',
+        'You spend $amount a day on average, excluding recurring bills.',
+      );
+  String get forecastRisingTitle => _t('Catégories en hausse', 'Categories on the rise');
+  String forecastRisingLine(String recent, String previous, String pct) => _t(
+        '30 derniers jours : $recent (contre $previous par mois avant, $pct)',
+        'Last 30 days: $recent (vs $previous a month before, $pct)',
+      );
+  String forecastRisingNew(String recent) =>
+      _t('Nouvelle : $recent sur les 30 derniers jours', 'New: $recent over the last 30 days');
+  String get forecastRisingNone =>
+      _t('Aucune catégorie en forte hausse : vos habitudes sont stables.', 'No category is rising sharply: your habits are steady.');
+  String get forecastSavingsTitle => _t("Capacité d'épargne probable", 'Likely saving capacity');
+  String forecastSavingsLine(String mid, String low, String high) =>
+      _t('Environ $mid par mois (entre $low et $high)', 'About $mid a month (between $low and $high)');
+  String forecastSavingsDetail(String income, String expense, String debt) => _t(
+        'Revenus reçus $income − dépenses $expense − remboursements $debt, en moyenne par mois',
+        'Income received $income − spending $expense − repayments $debt, on average per month',
+      );
+  String get forecastSavingsNegative => _t(
+        "Ces derniers mois, vos sorties ont dépassé vos revenus. Si vous souhaitez constituer une réserve, les dépenses non essentielles sont la piste la plus simple.",
+        'Recently, money going out has exceeded your income. If you want to build a reserve, non-essential spending is the easiest place to start.',
+      );
+  String forecastCoversGoals(String effort) => _t(
+        'Cela couvre l\'effort demandé par vos objectifs ($effort par mois).',
+        'This covers the effort your goals ask for ($effort a month).',
+      );
+  String forecastShortOfGoals(String effort) => _t(
+        'L\'effort demandé par vos objectifs ($effort par mois) dépasse cette capacité : vous pourriez repousser une échéance.',
+        'The effort your goals ask for ($effort a month) exceeds this capacity: you could push back a deadline.',
+      );
+  String get forecastHypothesesTitle => _t('Hypothèses et limites', 'Assumptions and limits');
+  String forecastHypothesis(String code, String value) {
+    switch (code) {
+      case 'WINDOW_DAYS':
+        return _t('Calcul sur les $value derniers jours.', 'Worked out over the last $value days.');
+      case 'UNCERTAINTY':
+        return uncertaintyLabel(value);
+      case 'VARIABLE_ESTIMATED':
+        return _t('Dépenses courantes estimées à $value par jour.', 'Everyday spending estimated at $value a day.');
+      case 'SCHEDULED_AT_DATE':
+        return _t(
+          'Charges récurrentes et échéances de dettes placées à leur date (une échéance en retard est comptée demain).',
+          'Recurring bills and debt payments placed on their date (an overdue one is counted tomorrow).',
+        );
+      case 'NO_EXPECTED_INCOME_IN_MAIN_CURVE':
+        return _t('La courbe principale ne compte aucun revenu attendu.', 'The main curve counts no expected income.');
+      case 'DEBT_PAYMENTS_INCLUDED':
+        return _t('Les remboursements de dettes comptent comme des sorties d\'argent.', 'Debt repayments count as money going out.');
+      case 'EXPECTED_INFLOWS':
+        return _t(
+          'Entrées attendues sur la période : $value (revenus attendus, argent qu\'on vous doit).',
+          'Expected money in over the period: $value (expected income, money owed to you).',
+        );
+      case 'NEXT_INCOME_AMOUNT_UNKNOWN':
+        return _t('Prochain revenu le $value, montant inconnu : non compté.', 'Next income on $value, amount unknown: not counted.');
+      case 'SAVINGS_ONE_MONTH':
+        return _t(
+          "Capacité d'épargne mesurée sur un seul mois : la fourchette est large.",
+          'Saving capacity measured over a single month: the range is wide.',
+        );
+      case 'HISTORY_TOO_SHORT':
+        return _t("Il faut au moins $value jours d'historique.", 'At least $value days of history are needed.');
+      default:
+        return value.isEmpty ? code : '$code : $value';
+    }
+  }
+
+  String get forecastHomeTitle => _t('Prévision (estimation)', 'Forecast (estimate)');
+  String forecastHomeMonth(String low, String high) =>
+      _t('Sorties du mois : entre $low et $high', 'Money out this month: between $low and $high');
+  String get seeForecasts => _t('Voir les prévisions', 'See forecasts');
 }

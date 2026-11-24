@@ -99,3 +99,7 @@ Voir `docs/etape-7b.md`. Aucune nouvelle dépendance Flutter (backend de l'étap
 ## Étape 8A : prévisions (serveur)
 
 Voir `docs/etape-8a.md`. Aucune migration. Suivi de toutes les exigences du cahier : `docs/feuille-de-route.md`.
+
+## Étape 8B : prévisions (mobile)
+
+Voir `docs/etape-8b.md`. Nouvel onglet « Prévisions ». Aucune nouvelle dépendance Flutter.

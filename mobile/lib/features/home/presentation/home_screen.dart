@@ -13,6 +13,7 @@ import '../../../shared/widgets/brand.dart';
 import '../../../shared/widgets/diamond_pattern.dart';
 import '../../alerts/application/alerts_providers.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../forecasts/presentation/forecast_home_card.dart';
 import '../../dashboard/application/dashboard_providers.dart';
 import '../../dashboard/presentation/dashboard_section.dart';
 import '../../profile/application/profile_controller.dart';
@@ -90,6 +91,7 @@ class HomeScreen extends ConsumerWidget {
                   if (profile != null) _BalanceCard(profile: profile, balance: balance),
                   const SizedBox(height: 20),
                   const DashboardSection(),
+                  const ForecastHomeCard(),
                   const SizedBox(height: 28),
                   const _RecentSection(),
                 ],

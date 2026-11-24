@@ -47,7 +47,7 @@ void main() {
 
     final bar = find.byType(NavigationBar);
     expect(bar, findsOneWidget);
-    for (final label in ['Accueil', 'Transactions', 'Budget', 'Plus']) {
+    for (final label in ['Accueil', 'Transactions', 'Budget', 'Prévisions', 'Plus']) {
       expect(find.descendant(of: bar, matching: find.text(label)), findsOneWidget);
     }
   });

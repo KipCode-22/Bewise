@@ -13,6 +13,8 @@ import 'package:bewise/features/dashboard/data/dashboard.dart';
 import 'package:bewise/features/dashboard/data/dashboard_api.dart';
 import 'package:bewise/features/debts/data/debt.dart';
 import 'package:bewise/features/debts/data/debts_api.dart';
+import 'package:bewise/features/forecasts/data/forecast.dart';
+import 'package:bewise/features/forecasts/data/forecasts_api.dart';
 import 'package:bewise/features/goals/data/goals_api.dart';
 import 'package:bewise/features/goals/data/savings_goal.dart';
 import 'package:bewise/features/recurring/data/recurring_api.dart';
@@ -875,6 +877,123 @@ class FakeSimulatorApi implements SimulatorApi {
 }
 
 
+/// Prévisions complètes : 30 jours de solde, de 150 000 vers 120 000, avec un revenu attendu dans 5 jours.
+Map<String, dynamic> fakeForecastJson({String risk = 'NONE', bool sufficient = true, bool rising = true}) {
+  final now = today();
+  if (!sufficient) {
+    return {
+      'currency': 'XAF',
+      'as_of': toIsoDate(now),
+      'sufficient_history': false,
+      'history_days': 12,
+      'window_days': 12,
+      'uncertainty': null,
+      'variability_pct': null,
+      'daily_average': null,
+      'week': null,
+      'month': null,
+      'balance': null,
+      'rising_categories': [],
+      'savings_capacity': null,
+      'hypotheses': [
+        {'code': 'HISTORY_TOO_SHORT', 'value': '30', 'kind': 'number'},
+      ],
+    };
+  }
+  Map<String, dynamic> range(String low, String mid, String high) => {'low': low, 'mid': mid, 'high': high};
+  return {
+    'currency': 'XAF',
+    'as_of': toIsoDate(now),
+    'sufficient_history': true,
+    'history_days': 120,
+    'window_days': 90,
+    'uncertainty': 'MEDIUM',
+    'variability_pct': 34.8,
+    'daily_average': '1000',
+    'week': {
+      'date_from': toIsoDate(now.add(const Duration(days: 1))),
+      'date_to': toIsoDate(now.add(const Duration(days: 7))),
+      'already_spent': '0',
+      'variable': range('5000', '7000', '9000'),
+      'scheduled': '20000',
+      'total': range('25000', '27000', '29000'),
+    },
+    'month': {
+      'date_from': toIsoDate(DateTime(now.year, now.month)),
+      'date_to': toIsoDate(DateTime(now.year, now.month + 1, 0)),
+      'already_spent': '40000',
+      'variable': range('8000', '10000', '12000'),
+      'scheduled': '50000',
+      'total': range('98000', '100000', '102000'),
+    },
+    'balance': {
+      'start': '150000',
+      'points': [
+        for (var i = 1; i <= 30; i++)
+          {
+            'date': toIsoDate(now.add(Duration(days: i))),
+            'low': '${150000 - 1200 * i}',
+            'mid': '${150000 - 1000 * i}',
+            'high': '${150000 - 800 * i}',
+            'with_expected': '${150000 - 1000 * i + (i >= 5 ? 40000 : 0)}',
+          },
+      ],
+      'lowest_date': toIsoDate(now.add(const Duration(days: 30))),
+      'lowest': '120000',
+      'risk': risk,
+      'risk_date': risk == 'NONE' ? null : toIsoDate(now.add(const Duration(days: 12))),
+    },
+    'rising_categories': rising
+        ? [
+            {
+              'category_id': 'c-food',
+              'code': 'food',
+              'name': 'Alimentation',
+              'recent_monthly': '30000',
+              'previous_monthly': '20000',
+              'change_pct': 50.0,
+            },
+            {
+              'category_id': 'c-x',
+              'code': 'leisure',
+              'name': 'Loisirs',
+              'recent_monthly': '12000',
+              'previous_monthly': '0',
+              'change_pct': null,
+            },
+          ]
+        : [],
+    'savings_capacity': {
+      'income': '150000',
+      'expense': '110000',
+      'debt_paid': '20000',
+      'monthly': range('10000', '20000', '30000'),
+      'goals_monthly_effort': '25000',
+      'covers_goals': false,
+    },
+    'hypotheses': [
+      {'code': 'WINDOW_DAYS', 'value': '90', 'kind': 'number'},
+      {'code': 'NO_EXPECTED_INCOME_IN_MAIN_CURVE'},
+      {'code': 'NEXT_INCOME_AMOUNT_UNKNOWN', 'value': toIsoDate(now.add(const Duration(days: 9))), 'kind': 'date'},
+    ],
+  };
+}
+
+/// Fausses prévisions. Par défaut : historique insuffisant, pour que l'accueil des autres tests ne change pas.
+class FakeForecastsApi implements ForecastsApi {
+  FakeForecastsApi({Map<String, dynamic>? json}) : json = json ?? fakeForecastJson(sufficient: false);
+
+  Map<String, dynamic> json;
+  int calls = 0;
+
+  @override
+  Future<Forecast> fetch() async {
+    calls++;
+    return Forecast.fromJson(json);
+  }
+}
+
+
 AppAlert fakeAlert({
   String key = 'charge_overdue:ch-1:2026-11-10',
   String type = 'CHARGE_OVERDUE',
@@ -940,6 +1059,7 @@ Widget buildTestApp({
   AlertsApi? alerts,
   DebtsApi? debts,
   SimulatorApi? simulator,
+  ForecastsApi? forecasts,
 }) {
   return ProviderScope(
     overrides: [
@@ -955,6 +1075,7 @@ Widget buildTestApp({
       alertsApiProvider.overrideWithValue(alerts ?? FakeAlertsApi()),
       debtsApiProvider.overrideWithValue(debts ?? FakeDebtsApi()),
       simulatorApiProvider.overrideWithValue(simulator ?? FakeSimulatorApi()),
+      forecastsApiProvider.overrideWithValue(forecasts ?? FakeForecastsApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),
