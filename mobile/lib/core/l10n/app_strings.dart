@@ -1449,4 +1449,90 @@ class AppStrings {
   String forecastHomeMonth(String low, String high) =>
       _t('Sorties du mois : entre $low et $high', 'Money out this month: between $low and $high');
   String get seeForecasts => _t('Voir les prévisions', 'See forecasts');
+
+  // ---------------------------------------------------------------- Analyse des habitudes (étape 9)
+  String get analysisTitle => _t('Mes habitudes', 'My habits');
+  String get analysisIntro => _t(
+        "Ce que disent vos dépenses récentes. Ce sont des constats pour vous aider à décider, pas des reproches.",
+        'What your recent spending shows. These are observations to help you decide, not criticism.',
+      );
+  String get analysisError => _t("Impossible de charger l'analyse.", "Couldn't load the analysis.");
+  String analysisHistoryShort(int days) => _t(
+        "Pas encore assez d'historique ($days jours) : il faut au moins un mois de dépenses pour en tirer des constats.",
+        'Not enough history yet ($days days): at least a month of spending is needed to draw conclusions.',
+      );
+  String analysisPeriod(int days, String total) =>
+      _t('Sur les $days derniers jours : $total dépensés', 'Over the last $days days: $total spent');
+  String get averagesTitle => _t('En moyenne', 'On average');
+  String get perDayShort => _t('par jour', 'a day');
+  String get perWeekShort => _t('par semaine', 'a week');
+  String get perMonthShort => _t('par mois', 'a month');
+  String get topCategoriesTitle => _t('Où va votre argent', 'Where your money goes');
+  String perMonthAmount(String amount) => _t('$amount par mois', '$amount a month');
+  String get evolutionTitle => _t('Évolution sur 3 mois', 'Last 3 months');
+  String evolutionChange(String pct) =>
+      _t('Dépenses du dernier mois : $pct par rapport au précédent', 'Spending last month: $pct vs the one before');
+  String get recurringPatternsTitle => _t('Dépenses qui reviennent', 'Recurring spending');
+  String get recurringPatternsBody => _t(
+        "Elles reviennent régulièrement mais ne sont pas déclarées comme charges : les déclarer permet de les prévoir dans votre budget.",
+        'They come back regularly but are not declared as bills: declaring them lets your budget plan for them.',
+      );
+  String patternLine(String amount, String frequency, int count) => _t(
+        '$amount ${frequency == 'WEEKLY' ? 'par semaine' : 'par mois'} · $count fois',
+        '$amount ${frequency == 'WEEKLY' ? 'a week' : 'a month'} · $count times',
+      );
+  String get declareAsCharge => _t('Déclarer comme charge', 'Declare as a bill');
+  String get smallPurchasesTitle => _t('Petits achats répétés', 'Small repeated purchases');
+  String smallPurchasesLine(String count, String typical, String total) => _t(
+        'Environ $count achats par mois (souvent $typical) : $total par mois au total',
+        'About $count purchases a month (often $typical): $total a month in total',
+      );
+  String smallThresholdNote(String amount) =>
+      _t('« Petit » = $amount ou moins, d\'après vos propres dépenses.', '“Small” = $amount or less, based on your own spending.');
+  String get unusualTitle => _t('Dépenses inhabituelles', 'Unusual expenses');
+  String unusualLine(String amount, String date, String times, String usual) => _t(
+        '$amount le $date, soit $times fois le montant habituel ($usual)',
+        '$amount on $date, $times times the usual amount ($usual)',
+      );
+  String get unusualNote => _t(
+        'Un achat important de temps en temps est souvent normal : c\'est simplement à vérifier.',
+        'A big purchase now and then is often normal: it is just worth a look.',
+      );
+  String get opportunitiesTitle => _t("Pistes d'économie", 'Ideas to save');
+  String opportunityLine(int pct, String saving, String monthly) => _t(
+        'Réduire de $pct % : environ $saving par mois (sur $monthly)',
+        'Cutting by $pct%: about $saving a month (out of $monthly)',
+      );
+  String get opportunitiesNote => _t(
+        "Seulement des catégories non essentielles. L'alimentation, le logement, la santé ou la scolarité ne sont jamais concernés.",
+        'Only non-essential categories. Food, housing, health or school are never included.',
+      );
+  String get opportunitiesNone => _t(
+        "Aucune piste particulière : vos dépenses non essentielles restent modestes.",
+        'No particular idea: your non-essential spending stays modest.',
+      );
+  String get nothingToReport => _t('Rien à signaler.', 'Nothing to report.');
+  String analysisHypothesis(String code, String value) {
+    switch (code) {
+      case 'WINDOW_DAYS':
+        return _t('Calcul sur les $value derniers jours.', 'Worked out over the last $value days.');
+      case 'ESSENTIALS_PROTECTED':
+        return _t(
+          "Les catégories essentielles ne reçoivent jamais de piste d'économie.",
+          'Essential categories never get a saving idea.',
+        );
+      case 'ESTIMATE_NOT_GUARANTEED':
+        return _t("Les économies indiquées sont des estimations, pas des résultats garantis.", 'Savings shown are estimates, not guaranteed results.');
+      case 'SMALL_THRESHOLD':
+        return smallThresholdNote(value);
+      case 'TRENDS_NEED_60_DAYS':
+        return _t('Les hausses par catégorie demandent 60 jours d\'historique.', 'Category rises need 60 days of history.');
+      case 'HISTORY_TOO_SHORT':
+        return _t("Il faut au moins $value jours d'historique.", 'At least $value days of history are needed.');
+      default:
+        return value.isEmpty ? code : '$code : $value';
+    }
+  }
+
+  String get seeAnalysis => _t('Analyser mes habitudes', 'Analyse my habits');
 }

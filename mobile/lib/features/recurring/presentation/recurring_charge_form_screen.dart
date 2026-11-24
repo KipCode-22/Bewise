@@ -17,13 +17,26 @@ import '../../categories/application/categories_providers.dart';
 import '../../categories/presentation/category_picker_sheet.dart';
 import '../../transactions/application/transaction_providers.dart';
 import '../application/recurring_providers.dart';
+import '../../transactions/data/transaction.dart';
 import '../data/recurring_charge.dart';
 
 /// Création et modification d'une charge. En modification, seuls les champs changés sont envoyés.
+/// Valeurs proposées à l'ouverture d'une NOUVELLE charge (ex. une dépense qui revient, repérée par l'analyse).
+class ChargeDraft {
+  const ChargeDraft({this.name, this.amount, this.frequency, this.category, this.nextDueDate});
+
+  final String? name;
+  final String? amount;
+  final ChargeFrequency? frequency;
+  final CategoryRef? category;
+  final DateTime? nextDueDate;
+}
+
 class RecurringChargeFormScreen extends ConsumerStatefulWidget {
-  const RecurringChargeFormScreen({super.key, this.existing});
+  const RecurringChargeFormScreen({super.key, this.existing, this.draft});
 
   final RecurringCharge? existing;
+  final ChargeDraft? draft;
 
   @override
   ConsumerState<RecurringChargeFormScreen> createState() => _RecurringChargeFormScreenState();
@@ -59,6 +72,18 @@ class _RecurringChargeFormScreenState extends ConsumerState<RecurringChargeFormS
       _categoryName = charge.category?.name;
       _frequency = charge.frequency;
       _dueDate = DateTime(charge.nextDueDate.year, charge.nextDueDate.month, charge.nextDueDate.day);
+      return;
+    }
+    final draft = widget.draft;
+    if (draft != null) {
+      _name.text = draft.name ?? '';
+      _amount.text = (draft.amount ?? '').replaceFirst(RegExp(r'\.0+$'), '');
+      _categoryId = draft.category?.id;
+      _categoryCode = draft.category?.code;
+      _categoryName = draft.category?.name;
+      _frequency = draft.frequency ?? _frequency;
+      final due = draft.nextDueDate;
+      if (due != null) _dueDate = DateTime(due.year, due.month, due.day);
     }
   }
 

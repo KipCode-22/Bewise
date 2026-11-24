@@ -6,6 +6,8 @@ import 'package:bewise/core/theme/app_theme.dart';
 import 'package:bewise/features/auth/data/auth_api.dart';
 import 'package:bewise/features/auth/data/auth_models.dart';
 import 'package:bewise/features/alerts/data/alerts_api.dart';
+import 'package:bewise/features/analysis/data/analysis.dart';
+import 'package:bewise/features/analysis/data/analysis_api.dart';
 import 'package:bewise/features/alerts/data/app_alert.dart';
 import 'package:bewise/features/categories/data/categories_api.dart';
 import 'package:bewise/features/categories/data/category.dart';
@@ -994,6 +996,95 @@ class FakeForecastsApi implements ForecastsApi {
 }
 
 
+/// Analyse type : 90 jours, un taxi chaque semaine, des beignets, une fête, des loisirs.
+Map<String, dynamic> fakeAnalysisJson({bool sufficient = true}) {
+  final now = today();
+  if (!sufficient) {
+    return {
+      'currency': 'XAF',
+      'as_of': toIsoDate(now),
+      'sufficient_history': false,
+      'history_days': 10,
+      'window_days': 10,
+      'total_spent': null,
+      'averages': null,
+      'top_categories': [],
+      'evolution': [],
+      'expense_change_pct': null,
+      'rising_categories': [],
+      'recurring_patterns': [],
+      'small_purchases': [],
+      'unusual_expenses': [],
+      'saving_opportunities': [],
+      'hypotheses': [
+        {'code': 'HISTORY_TOO_SHORT', 'value': '30', 'kind': 'number'},
+      ],
+    };
+  }
+  Map<String, dynamic> cat(String id, String code, String name) => {'category_id': id, 'code': code, 'name': name};
+  return {
+    'currency': 'XAF',
+    'as_of': toIsoDate(now),
+    'sufficient_history': true,
+    'history_days': 120,
+    'window_days': 90,
+    'total_spent': '147000',
+    'averages': {'daily': '1633', 'weekly': '11433', 'monthly': '49000'},
+    'top_categories': [
+      {...cat('c-food', 'food', 'Alimentation'), 'amount': '105000', 'share_pct': 71.4, 'monthly': '35000', 'essential': true},
+      {...cat('c-leisure', 'leisure', 'Loisirs'), 'amount': '36000', 'share_pct': 24.5, 'monthly': '12000', 'essential': false},
+    ],
+    'evolution': [
+      {'date_from': toIsoDate(now.subtract(const Duration(days: 89))), 'date_to': toIsoDate(now.subtract(const Duration(days: 60))), 'income': '150000', 'expense': '45000'},
+      {'date_from': toIsoDate(now.subtract(const Duration(days: 59))), 'date_to': toIsoDate(now.subtract(const Duration(days: 30))), 'income': '150000', 'expense': '45000'},
+      {'date_from': toIsoDate(now.subtract(const Duration(days: 29))), 'date_to': toIsoDate(now), 'income': '150000', 'expense': '57000'},
+    ],
+    'expense_change_pct': 26.7,
+    'rising_categories': [],
+    'recurring_patterns': [
+      {
+        ...cat('c-transport', 'transport', 'Transport'),
+        'label': 'Taxi moto',
+        'typical_amount': '1000',
+        'frequency': 'WEEKLY',
+        'count': 6,
+        'monthly_cost': '4333',
+        'last_date': toIsoDate(now.subtract(const Duration(days: 3))),
+      },
+    ],
+    'small_purchases': [
+      {...cat('c-food', 'food', 'Alimentation'), 'threshold': '200', 'per_month': '10', 'monthly_total': '2000', 'typical_amount': '200'},
+    ],
+    'unusual_expenses': [
+      {
+        ...cat('c-food', 'food', 'Alimentation'),
+        'day': toIsoDate(now.subtract(const Duration(days: 1))),
+        'amount': '15000',
+        'description': 'Fête de famille',
+        'usual_amount': '3000',
+        'times': 5.0,
+      },
+    ],
+    'saving_opportunities': [
+      {...cat('c-leisure', 'leisure', 'Loisirs'), 'monthly': '12000', 'reduction_pct': 10, 'estimated_saving': '1200'},
+    ],
+    'hypotheses': [
+      {'code': 'WINDOW_DAYS', 'value': '90', 'kind': 'number'},
+      {'code': 'ESSENTIALS_PROTECTED'},
+    ],
+  };
+}
+
+class FakeAnalysisApi implements AnalysisApi {
+  FakeAnalysisApi({Map<String, dynamic>? json}) : json = json ?? fakeAnalysisJson();
+
+  Map<String, dynamic> json;
+
+  @override
+  Future<Analysis> fetch() async => Analysis.fromJson(json);
+}
+
+
 AppAlert fakeAlert({
   String key = 'charge_overdue:ch-1:2026-11-10',
   String type = 'CHARGE_OVERDUE',
@@ -1060,6 +1151,7 @@ Widget buildTestApp({
   DebtsApi? debts,
   SimulatorApi? simulator,
   ForecastsApi? forecasts,
+  AnalysisApi? analysis,
 }) {
   return ProviderScope(
     overrides: [
@@ -1076,6 +1168,7 @@ Widget buildTestApp({
       debtsApiProvider.overrideWithValue(debts ?? FakeDebtsApi()),
       simulatorApiProvider.overrideWithValue(simulator ?? FakeSimulatorApi()),
       forecastsApiProvider.overrideWithValue(forecasts ?? FakeForecastsApi()),
+      analysisApiProvider.overrideWithValue(analysis ?? FakeAnalysisApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

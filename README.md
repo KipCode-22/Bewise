@@ -103,3 +103,7 @@ Voir `docs/etape-8a.md`. Aucune migration. Suivi de toutes les exigences du cahi
 ## Étape 8B : prévisions (mobile)
 
 Voir `docs/etape-8b.md`. Nouvel onglet « Prévisions ». Aucune nouvelle dépendance Flutter.
+
+## Étape 9 : analyse des habitudes
+
+Voir `docs/etape-9.md`. Plus > Mes habitudes. Aucune migration, aucune nouvelle dépendance.

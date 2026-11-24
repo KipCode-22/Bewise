@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/alerts/presentation/alerts_screen.dart';
+import '../../features/analysis/presentation/analysis_screen.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
@@ -59,6 +60,7 @@ abstract final class Routes {
   static const moreRecurring = '/more/recurring';
   static const moreGoals = '/more/goals';
   static const moreDebts = '/more/debts';
+  static const moreAnalysis = '/more/analysis';
   static const moreDebtStrategy = '/more/debts/strategy';
   static const moreSimulator = '/more/simulator';
   static const moreAdmin = '/more/admin';
@@ -172,6 +174,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ],
                 ),
                 GoRoute(path: 'simulator', builder: (context, state) => const SimulatorScreen()),
+                GoRoute(path: 'analysis', builder: (context, state) => const AnalysisScreen()),
                 GoRoute(
                   path: 'admin',
                   // Un lien direct ne doit pas ouvrir l'administration à un utilisateur ordinaire.
@@ -229,7 +232,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (context, state) => state.extra is Debt ? null : Routes.moreDebts,
         builder: (context, state) => DebtFormScreen(existing: state.extra! as Debt),
       ),
-      GoRoute(path: Routes.recurringNew, builder: (context, state) => const RecurringChargeFormScreen()),
+      // `extra` facultatif : une charge pré-remplie (ex. une dépense qui revient, repérée par l'analyse).
+      GoRoute(
+        path: Routes.recurringNew,
+        builder: (context, state) =>
+            RecurringChargeFormScreen(draft: state.extra is ChargeDraft ? state.extra! as ChargeDraft : null),
+      ),
       GoRoute(
         path: Routes.recurringEdit,
         redirect: (context, state) => state.extra is RecurringCharge ? null : Routes.moreRecurring,

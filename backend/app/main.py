@@ -6,6 +6,7 @@ from app.core.exceptions import register_exception_handlers
 from app.modules.admin.categories_router import router as admin_categories_router
 from app.modules.admin.router import router as admin_router
 from app.modules.alerts.router import router as alerts_router
+from app.modules.analysis.router import router as analysis_router
 from app.modules.auth.router import router as auth_router
 from app.modules.categories.router import router as categories_router
 from app.modules.dashboard.router import router as dashboard_router
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     api_v1.include_router(alerts_router)
     api_v1.include_router(simulator_router)
     api_v1.include_router(forecasts_router)
+    api_v1.include_router(analysis_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(admin_categories_router)
     app.include_router(api_v1)

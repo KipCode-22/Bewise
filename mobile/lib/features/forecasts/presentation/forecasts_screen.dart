@@ -3,8 +3,10 @@ import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/utils/formatters.dart';
 import '../application/forecast_providers.dart';
 import '../data/forecast.dart';
@@ -296,6 +298,12 @@ class _ForecastBody extends StatelessWidget {
           const SizedBox(height: 14),
           _SavingsCard(capacity: data.savingsCapacity!, currency: currency),
         ],
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: () => context.go(Routes.moreAnalysis),
+          icon: const Icon(Icons.query_stats_rounded),
+          label: Text(t.seeAnalysis),
+        ),
         const SizedBox(height: 16),
         Text(t.forecastHypothesesTitle, style: theme.textTheme.titleSmall),
         const SizedBox(height: 6),
