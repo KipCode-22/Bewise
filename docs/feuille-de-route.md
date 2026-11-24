@@ -36,13 +36,13 @@ Légende : ✅ fait · 🚧 en cours · ⏳ à faire · 🔁 décidé pour plus 
 ## Phase 4 – Administration et renforcement
 | Exigence | Où | Statut |
 |---|---|---|
-| Espace ADMIN dans l'application mobile, visible seulement pour un ADMIN (§2.1, §7.1) | étape 11 | ⏳ |
-| Vue globale : statistiques agrégées (§7.2) | étape 11 | ⏳ |
-| Gestion des utilisateurs : recherche, suspension, réactivation (§7.2) | serveur : étape 1 ; mobile : étape 11 | ⏳ |
-| Gestion des catégories communes (§7.2) | serveur : étape 2 ; mobile : étape 11 | ⏳ |
-| Paramètres généraux (§7.2) | étape 11 | ⏳ |
-| Journal d'activité des administrateurs (§7.2) | serveur : étape 1 ; mobile : étape 11 | ⏳ |
-| Confidentialité : pas d'accès libre aux données financières privées (§7.3) | étape 11 | ⏳ |
+| Espace ADMIN dans l'application mobile, visible seulement pour un ADMIN (§2.1, §7.1) | étape 11 | ✅ |
+| Vue globale : statistiques agrégées (§7.2) | étape 11 | ✅ |
+| Gestion des utilisateurs : recherche, suspension, réactivation (§7.2) | serveur : étape 1 ; mobile : étape 11 | ✅ |
+| Gestion des catégories communes (§7.2) | serveur : étape 2 ; mobile : étape 11 | ✅ |
+| Paramètres généraux (§7.2) | étape 11 | ✅ |
+| Journal d'activité des administrateurs (§7.2) | serveur : étape 1 ; mobile : étape 11 | ✅ |
+| Confidentialité : pas d'accès libre aux données financières privées (§7.3) | étape 11 | ✅ |
 | Limitation des tentatives de connexion (§8) | étape 12 | ⏳ |
 | Vrai envoi d'emails (mot de passe oublié) (§3.1) | étape 12 | ⏳ |
 | Double authentification des administrateurs | étape 12 | ⏳ |

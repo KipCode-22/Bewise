@@ -1,10 +1,12 @@
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.clock import utcnow
+from app.modules.admin import settings as admin_settings
 from app.modules.alerts import calculations as calc
 from app.modules.alerts.models import AlertDismissal
 from app.modules.alerts.schemas import AlertRead, FactorRead
@@ -68,6 +70,14 @@ def list_alerts(db: Session, user: User, as_of: date | None, include_dismissed: 
             )
         )
 
+    # Seuils choisis par l'administrateur (paramètres généraux), sinon les valeurs par défaut.
+    values = admin_settings.get_all(db)
+    thresholds = calc.Thresholds(
+        charge_due_soon_days=values["charge_due_soon_days"],
+        debt_due_soon_days=values["debt_due_soon_days"],
+        low_budget_ratio=Decimal(values["low_budget_ratio_pct"]) / 100,
+        goal_risk_days=values["goal_risk_days"],
+    )
     items = calc.compute_alerts(
         as_of=reference,
         budget=calc.BudgetFacts(
@@ -85,6 +95,7 @@ def list_alerts(db: Session, user: User, as_of: date | None, include_dismissed: 
         charges=charges,
         goals=goals,
         debts=debts,
+        thresholds=thresholds,
     )
 
     dismissed = _dismissed_keys(db, user)

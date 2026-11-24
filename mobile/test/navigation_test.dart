@@ -138,7 +138,8 @@ void main() {
 
       await tester.tap(find.text('Administration'));
       await tester.pumpAndSettle();
-      expect(find.text('Bientôt disponible'), findsOneWidget);
+      // L'espace d'administration existe depuis l'étape 11.
+      expect(find.text('Vue globale'), findsOneWidget);
     });
 
     testWidgets('un écran pas encore prêt annonce son arrivée et permet de revenir', (tester) async {

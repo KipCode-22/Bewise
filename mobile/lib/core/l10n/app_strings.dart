@@ -375,10 +375,6 @@ class AppStrings {
         "Pour l'instant, beWise gère un seul portefeuille : tout votre argent est additionné dans votre solde. Plusieurs portefeuilles (espèces, Mobile Money, banque) viendront plus tard.",
         'For now, beWise manages a single wallet: all your money is added up in your balance. Several wallets (cash, mobile money, bank) will come later.',
       );
-  String get adminSoon => _t(
-        "La gestion des utilisateurs et des catégories communes depuis l'application arrive bientôt.",
-        'Managing users and common categories from the app is coming soon.',
-      );
 
   // Profil et paramètres
   String get nameLabel => _t('Nom (facultatif)', 'Name (optional)');
@@ -1713,4 +1709,158 @@ class AppStrings {
         return value.isEmpty ? code : '$code : $value';
     }
   }
+
+  // ---------------------------------------------------------------- Administration (étape 11)
+  String get adminPrivacyNote => _t(
+        'Espace administrateur : vous gérez des comptes et des statistiques globales. Les données financières des utilisateurs restent privées.',
+        'Admin area: you manage accounts and global statistics. Users\' financial data stays private.',
+      );
+  String get adminTabOverview => _t('Vue globale', 'Overview');
+  String get adminTabUsers => _t('Utilisateurs', 'Users');
+  String get adminTabCategories => _t('Catégories', 'Categories');
+  String get adminTabSettings => _t('Paramètres', 'Settings');
+  String get adminTabAudit => _t('Journal', 'Activity log');
+  String get adminError => _t('Impossible de charger ces informations.', "Couldn't load this information.");
+  String adminActionError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    switch (e.statusCode) {
+      case 400:
+        return _t('Vous ne pouvez pas modifier votre propre compte.', 'You cannot change your own account.');
+      case 403:
+        return _t('Accès réservé aux administrateurs.', 'Administrators only.');
+      case 404:
+        return _t('Ce compte n\'existe plus.', 'This account no longer exists.');
+      case 409:
+        return _t('Une catégorie commune porte déjà ce nom.', 'A common category already has this name.');
+      case 422:
+        return _t('Valeur invalide.', 'Invalid value.');
+      default:
+        return errGeneric;
+    }
+  }
+
+  String statLabel(String code) {
+    switch (code) {
+      case 'users_total':
+        return _t('Comptes', 'Accounts');
+      case 'users_active':
+        return _t('Actifs', 'Active');
+      case 'users_suspended':
+        return _t('Suspendus', 'Suspended');
+      case 'admins':
+        return _t('Administrateurs', 'Administrators');
+      case 'new_users_30d':
+        return _t('Nouveaux (30 j)', 'New (30 d)');
+      case 'active_users_30d':
+        return _t('Connectés (30 j)', 'Signed in (30 d)');
+      case 'onboarding_completed':
+        return _t('Configuration terminée', 'Setup completed');
+      case 'transactions_total':
+        return _t('Opérations', 'Transactions');
+      case 'transactions_30d':
+        return _t('Opérations (30 j)', 'Transactions (30 d)');
+      case 'goals_active':
+        return _t('Objectifs actifs', 'Active goals');
+      case 'debts_open':
+        return _t('Dettes et créances', 'Debts and loans');
+      default:
+        return _t('Charges récurrentes', 'Recurring bills');
+    }
+  }
+
+  String get signupsTitle => _t('Inscriptions par mois', 'Sign-ups per month');
+  String get usersSearchHint => _t('Rechercher un email', 'Search an email');
+  String get userSuspendedBadge => _t('Suspendu', 'Suspended');
+  String get adminBadge => _t('Admin', 'Admin');
+  String lastLogin(String date) => _t('Dernière connexion : $date', 'Last sign-in: $date');
+  String get neverLoggedIn => _t('Jamais connecté', 'Never signed in');
+  String get suspendUser => _t('Suspendre', 'Suspend');
+  String get reactivateUser => _t('Réactiver', 'Reactivate');
+  String get suspendConfirmTitle => _t('Suspendre ce compte ?', 'Suspend this account?');
+  String get suspendConfirmBody => _t(
+        'La personne sera déconnectée et ne pourra plus se connecter jusqu\'à sa réactivation. Ses données sont conservées.',
+        'The person will be signed out and cannot sign in until reactivated. Their data is kept.',
+      );
+  String get userStatusChanged => _t('Statut mis à jour', 'Status updated');
+  String get supportAccess => _t('Accès support', 'Support access');
+  String get supportReasonTitle => _t('Pourquoi accéder à ce compte ?', 'Why access this account?');
+  String get supportReasonBody => _t(
+        'Cet accès exceptionnel est enregistré dans le journal avec votre motif. Vous ne verrez aucun montant.',
+        'This exceptional access is recorded in the log with your reason. You will not see any amount.',
+      );
+  String get supportReasonLabel => _t('Motif (10 caractères minimum)', 'Reason (at least 10 characters)');
+  String get supportReasonTooShort => _t('Précisez le motif (10 caractères minimum).', 'Give a reason (at least 10 characters).');
+  String get supportAccessAction => _t('Accéder', 'Access');
+  String supportCounts(int tx, int goals, int debts, int charges) => _t(
+        'Opérations : $tx · Objectifs : $goals · Dettes et créances : $debts · Charges : $charges',
+        'Transactions: $tx · Goals: $goals · Debts and loans: $debts · Bills: $charges',
+      );
+  String supportOnboarding(bool done) =>
+      done ? _t('Configuration terminée', 'Setup completed') : _t('Configuration non terminée', 'Setup not completed');
+  String supportActivity(String first, String last) =>
+      _t('Activité du $first au $last', 'Activity from $first to $last');
+  String get noUsersFound => _t('Aucun compte trouvé.', 'No account found.');
+  String get adminCategoriesNote =>
+      _t('Catégories communes, proposées à tous les utilisateurs.', 'Common categories, offered to every user.');
+  String settingLabel(String key) {
+    switch (key) {
+      case 'default_currency':
+        return _t('Devise par défaut des nouveaux comptes', 'Default currency for new accounts');
+      case 'default_language':
+        return _t('Langue par défaut des nouveaux comptes', 'Default language for new accounts');
+      case 'charge_due_soon_days':
+        return _t('Alerte « charge bientôt due » : jours avant', '“Bill due soon” alert: days before');
+      case 'debt_due_soon_days':
+        return _t('Alerte « échéance de dette proche » : jours avant', '“Debt payment due soon” alert: days before');
+      case 'low_budget_ratio_pct':
+        return _t('Alerte « budget serré » : % de la dépense moyenne', '“Tight budget” alert: % of average spending');
+      case 'goal_risk_days':
+        return _t('Alerte « objectif à risque » : jours avant l\'échéance', '“Goal at risk” alert: days before the deadline');
+      case 'notifications_enabled':
+        return _t('Notifications (à venir)', 'Notifications (coming)');
+      default:
+        return key;
+    }
+  }
+
+  String settingRange(int min, int max) => _t('Entre $min et $max', 'Between $min and $max');
+  String get settingsSaved => _t('Paramètres enregistrés', 'Settings saved');
+  String auditActionLabel(String code) {
+    switch (code) {
+      case 'USER_REGISTERED':
+        return _t('Inscription', 'Sign-up');
+      case 'LOGIN_SUCCESS':
+        return _t('Connexion', 'Sign-in');
+      case 'LOGIN_FAILED':
+        return _t('Échec de connexion', 'Failed sign-in');
+      case 'LOGIN_BLOCKED':
+        return _t('Connexion refusée (compte suspendu)', 'Sign-in refused (suspended)');
+      case 'REFRESH_REUSE_DETECTED':
+        return _t('Réutilisation de jeton détectée', 'Token reuse detected');
+      case 'PASSWORD_RESET_REQUESTED':
+        return _t('Mot de passe oublié', 'Password reset requested');
+      case 'PASSWORD_RESET_COMPLETED':
+        return _t('Mot de passe réinitialisé', 'Password reset');
+      case 'ADMIN_USER_STATUS_CHANGED':
+        return _t('Statut d\'un compte modifié', 'Account status changed');
+      case 'ADMIN_ACCOUNT_CREATED':
+        return _t('Compte administrateur créé', 'Admin account created');
+      case 'ADMIN_CATEGORY_CREATED':
+        return _t('Catégorie commune créée', 'Common category created');
+      case 'ADMIN_CATEGORY_UPDATED':
+        return _t('Catégorie commune modifiée', 'Common category updated');
+      case 'ADMIN_SUPPORT_ACCESS':
+        return _t('Accès support à un compte', 'Support access to an account');
+      case 'ADMIN_SETTINGS_UPDATED':
+        return _t('Paramètres généraux modifiés', 'General settings changed');
+      default:
+        return code;
+    }
+  }
+
+  String get auditFilterAll => _t('Toutes les actions', 'All actions');
+  String auditBy(String email) => _t('par $email', 'by $email');
+  String auditOn(String email) => _t('sur $email', 'on $email');
+  String auditReason(String reason) => _t('Motif : $reason', 'Reason: $reason');
+  String get auditEmpty => _t('Aucune entrée.', 'No entries.');
 }

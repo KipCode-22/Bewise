@@ -205,7 +205,8 @@ void main() {
     testWidgets('un ADMIN voit en plus Administration, encore à venir', (tester) async {
       await _pump(tester, auth: FakeAuthApi(role: 'ADMIN'));
       await _openTab(tester, 'Plus');
-      expect(find.text('Bientôt'), findsNWidgets(2));
+      // L'administration existe depuis l'étape 11 : seul Portefeuilles reste « Bientôt ».
+      expect(find.text('Bientôt'), findsNWidgets(1));
     });
   });
 }

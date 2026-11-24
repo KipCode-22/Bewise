@@ -41,6 +41,17 @@ GOAL_RISK_DAYS = 14  # un objectif est « à risque » s'il reste 14 jours ou mo
 GOAL_RISK_PROGRESS = 50.0  # ...et que moins de 50 % de la cible est atteint
 DEBT_DUE_SOON_DAYS = 7  # une échéance de dette (ou de créance) est « proche » jusqu'à 7 jours avant
 
+
+@dataclass(frozen=True)
+class Thresholds:
+    """Seuils des alertes. Les valeurs par défaut sont les constantes ci-dessus ; l'administrateur peut les changer
+    dans les paramètres généraux (étape 11), sans toucher au code."""
+
+    charge_due_soon_days: int = DUE_SOON_DAYS
+    debt_due_soon_days: int = DEBT_DUE_SOON_DAYS
+    low_budget_ratio: Decimal = LOW_BUDGET_RATIO
+    goal_risk_days: int = GOAL_RISK_DAYS
+
 # --- Types de valeur des facteurs (pour que l'application les formate correctement) ---
 MONEY = "money"
 NUMBER = "number"
@@ -130,7 +141,7 @@ def _percent(code: str, value: float) -> Factor:
     return Factor(code, str(value), PERCENT)
 
 
-def _budget_alerts(budget: BudgetFacts, average_daily_expense: Decimal) -> list[AlertItem]:
+def _budget_alerts(budget: BudgetFacts, average_daily_expense: Decimal, th: Thresholds) -> list[AlertItem]:
     cycle = budget.next_income_date.isoformat() if budget.next_income_date else "none"
 
     # Rien à signaler pour quelqu'un qui n'a encore aucune donnée (solde, charges, objectifs : tout à zéro).
@@ -160,7 +171,7 @@ def _budget_alerts(budget: BudgetFacts, average_daily_expense: Decimal) -> list[
         budget.status == "OK"
         and budget.per_day is not None
         and average_daily_expense > 0
-        and budget.per_day < average_daily_expense * LOW_BUDGET_RATIO
+        and budget.per_day < average_daily_expense * th.low_budget_ratio
     )
     if tight:
         return [
@@ -181,7 +192,7 @@ def _budget_alerts(budget: BudgetFacts, average_daily_expense: Decimal) -> list[
     return []
 
 
-def _charge_alerts(charges: list[ChargeFacts], as_of: date) -> list[AlertItem]:
+def _charge_alerts(charges: list[ChargeFacts], as_of: date, th: Thresholds) -> list[AlertItem]:
     items: list[AlertItem] = []
     for charge in charges:
         delta = (charge.next_due_date - as_of).days
@@ -206,7 +217,7 @@ def _charge_alerts(charges: list[ChargeFacts], as_of: date) -> list[AlertItem]:
                     **base,
                 )
             )
-        elif delta <= DUE_SOON_DAYS:
+        elif delta <= th.charge_due_soon_days:
             items.append(
                 AlertItem(
                     key=f"charge_due:{charge.id}:{charge.next_due_date.isoformat()}",
@@ -224,7 +235,7 @@ def _charge_alerts(charges: list[ChargeFacts], as_of: date) -> list[AlertItem]:
     return items
 
 
-def _goal_alerts(goals: list[GoalFacts]) -> list[AlertItem]:
+def _goal_alerts(goals: list[GoalFacts], th: Thresholds) -> list[AlertItem]:
     items: list[AlertItem] = []
     for goal in goals:
         if goal.deadline is None or goal.state == "REACHED":
@@ -255,7 +266,7 @@ def _goal_alerts(goals: list[GoalFacts]) -> list[AlertItem]:
             )
         elif (
             goal.days_left is not None
-            and goal.days_left <= GOAL_RISK_DAYS
+            and goal.days_left <= th.goal_risk_days
             and goal.progress_pct < GOAL_RISK_PROGRESS
         ):
             items.append(
@@ -271,7 +282,7 @@ def _goal_alerts(goals: list[GoalFacts]) -> list[AlertItem]:
     return items
 
 
-def _debt_alerts(debts: list[DebtFacts], as_of: date) -> list[AlertItem]:
+def _debt_alerts(debts: list[DebtFacts], as_of: date, th: Thresholds) -> list[AlertItem]:
     """Retard et échéance proche, pour les dettes (gravité haute en retard) et les créances (rappel, gravité moyenne).
 
     La clé contient la date de l'échéance concernée : une fois celle-ci couverte, l'échéance suivante en retard
@@ -306,7 +317,7 @@ def _debt_alerts(debts: list[DebtFacts], as_of: date) -> list[AlertItem]:
         if debt.next_due_date is None or debt.next_due_amount is None:
             continue
         delta = (debt.next_due_date - as_of).days
-        if 0 <= delta <= DEBT_DUE_SOON_DAYS:
+        if 0 <= delta <= th.debt_due_soon_days:
             items.append(
                 AlertItem(
                     key=f"{prefix}_due:{debt.id}:{debt.next_due_date.isoformat()}",
@@ -335,13 +346,15 @@ def compute_alerts(
     charges: list[ChargeFacts],
     goals: list[GoalFacts],
     debts: list[DebtFacts] | None = None,
+    thresholds: Thresholds | None = None,
 ) -> list[AlertItem]:
     """Toutes les alertes actuelles, les plus graves d'abord, puis les plus proches dans le temps."""
+    th = thresholds or Thresholds()
     items = (
-        _budget_alerts(budget, average_daily_expense)
-        + _charge_alerts(charges, as_of)
-        + _goal_alerts(goals)
-        + _debt_alerts(debts or [], as_of)
+        _budget_alerts(budget, average_daily_expense, th)
+        + _charge_alerts(charges, as_of, th)
+        + _goal_alerts(goals, th)
+        + _debt_alerts(debts or [], as_of, th)
     )
     return sorted(
         items,

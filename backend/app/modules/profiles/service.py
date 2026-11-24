@@ -5,8 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.clock import utcnow
-from app.core.config import settings
 from app.core.exceptions import AppError
+from app.modules.admin import settings as admin_settings
 from app.modules.profiles import repository
 from app.modules.profiles.models import UserProfile
 from app.modules.profiles.schemas import ProfileUpdate
@@ -22,10 +22,12 @@ def get_or_create(db: Session, user_id: uuid.UUID) -> UserProfile:
     if profile is not None:
         return profile
 
+    # Devise et langue par défaut : celles choisies par l'administrateur (paramètres généraux), sinon la configuration.
+    values = admin_settings.get_all(db)
     profile = UserProfile(
         user_id=user_id,
-        currency=settings.default_currency,
-        language=settings.default_language,
+        currency=values["default_currency"],
+        language=values["default_language"],
     )
     db.add(profile)
     try:

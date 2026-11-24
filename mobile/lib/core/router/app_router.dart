@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/admin/presentation/admin_screen.dart';
 import '../../features/alerts/presentation/alerts_screen.dart';
 import '../../features/analysis/presentation/analysis_screen.dart';
 import '../../features/auth/application/auth_controller.dart';
@@ -183,14 +184,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   // Un lien direct ne doit pas ouvrir l'administration à un utilisateur ordinaire.
                   redirect: (context, state) =>
                       ref.read(authControllerProvider).value?.isAdmin == true ? null : Routes.more,
-                  builder: (context, state) {
-                    final t = AppStrings.of(context);
-                    return ComingSoonScreen(
-                      title: t.administration,
-                      message: t.adminSoon,
-                      icon: Icons.admin_panel_settings_outlined,
-                    );
-                  },
+                  builder: (context, state) => const AdminScreen(),
                 ),
               ],
             ),

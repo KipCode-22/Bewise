@@ -1,4 +1,6 @@
 import 'package:bewise/app.dart';
+import 'package:bewise/features/admin/data/admin_api.dart';
+import 'package:bewise/features/admin/data/admin_models.dart';
 import 'package:bewise/core/network/api_exception.dart';
 import 'package:bewise/core/storage/token_storage.dart';
 import 'package:bewise/core/utils/formatters.dart';
@@ -1203,6 +1205,137 @@ class FakeIncomeApi implements IncomeApi {
 }
 
 
+/// Faux espace d'administration : des comptes, des statistiques, le journal, des paramètres. Aucune donnée financière.
+class FakeAdminApi implements AdminApi {
+  FakeAdminApi() {
+    accounts = [
+      AdminUser(id: 'u-1', email: 'alice@example.com', role: 'USER', isActive: true, createdAt: DateTime(2026, 9, 1), lastLoginAt: DateTime(2026, 11, 20)),
+      AdminUser(id: 'u-2', email: 'bob@example.com', role: 'USER', isActive: false, createdAt: DateTime(2026, 10, 1)),
+      AdminUser(id: 'u-3', email: 'admin@example.com', role: 'ADMIN', isActive: true, createdAt: DateTime(2026, 8, 1)),
+    ];
+  }
+
+  late List<AdminUser> accounts;
+  final List<(String, bool)> statusChanges = [];
+  final List<(String, String)> supportRequests = [];
+  final List<Map<String, Object?>> settingsUpdates = [];
+  final List<(String, String)> createdCategories = [];
+  final List<(String, Map<String, dynamic>)> categoryUpdates = [];
+  final List<String?> auditFilters = [];
+  final Map<String, Object?> _settings = {
+    'default_currency': 'XAF',
+    'default_language': 'fr',
+    'charge_due_soon_days': 3,
+    'notifications_enabled': true,
+  };
+
+  @override
+  Future<AdminStats> stats() async => AdminStats.fromJson({
+        'users_total': 3,
+        'users_active': 2,
+        'users_suspended': 1,
+        'admins': 1,
+        'new_users_30d': 1,
+        'active_users_30d': 2,
+        'onboarding_completed': 2,
+        'transactions_total': 120,
+        'transactions_30d': 40,
+        'goals_active': 4,
+        'debts_open': 2,
+        'recurring_active': 5,
+        'signups_by_month': [
+          for (var m = 6; m <= 11; m++) {'month': '2026-${m.toString().padLeft(2, '0')}', 'count': m - 5},
+        ],
+      });
+
+  @override
+  Future<List<AdminUser>> users({String? query, bool? active}) async =>
+      accounts.where((u) => query == null || query.isEmpty || u.email.contains(query.toLowerCase())).toList();
+
+  @override
+  Future<void> setStatus(String userId, {required bool active}) async {
+    statusChanges.add((userId, active));
+    accounts = [
+      for (final u in accounts)
+        u.id == userId
+            ? AdminUser(id: u.id, email: u.email, role: u.role, isActive: active, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt)
+            : u,
+    ];
+  }
+
+  @override
+  Future<SupportInfo> supportAccess(String userId, {required String reason}) async {
+    supportRequests.add((userId, reason));
+    final user = accounts.firstWhere((u) => u.id == userId);
+    return SupportInfo(
+      user: user,
+      situation: 'STUDENT',
+      onboardingCompleted: true,
+      transactions: 42,
+      goals: 2,
+      debts: 1,
+      recurringCharges: 3,
+      firstActivity: DateTime(2026, 9, 2),
+      lastActivity: DateTime(2026, 11, 20),
+    );
+  }
+
+  @override
+  Future<List<AuditEntry>> auditLogs({String? action, int limit = 50, int offset = 0}) async {
+    auditFilters.add(action);
+    final all = [
+      AuditEntry(
+        id: 'a-1',
+        action: 'ADMIN_SUPPORT_ACCESS',
+        actorEmail: 'admin@example.com',
+        targetEmail: 'alice@example.com',
+        details: const {'reason': 'Ticket 42 : opérations invisibles'},
+        createdAt: DateTime(2026, 11, 21),
+      ),
+      AuditEntry(id: 'a-2', action: 'LOGIN_SUCCESS', actorEmail: 'alice@example.com', targetEmail: 'alice@example.com', createdAt: DateTime(2026, 11, 20)),
+    ];
+    return all.where((e) => action == null || e.action == action).toList();
+  }
+
+  @override
+  Future<List<AppSettingItem>> settings() async => [
+        AppSettingItem(key: 'default_currency', kind: 'currency', value: _settings['default_currency'], defaultValue: 'XAF'),
+        AppSettingItem(key: 'default_language', kind: 'language', value: _settings['default_language'], defaultValue: 'fr'),
+        AppSettingItem(key: 'charge_due_soon_days', kind: 'int', value: _settings['charge_due_soon_days'], defaultValue: 3, minimum: 1, maximum: 14),
+        AppSettingItem(key: 'notifications_enabled', kind: 'bool', value: _settings['notifications_enabled'], defaultValue: true),
+      ];
+
+  @override
+  Future<List<AppSettingItem>> updateSettings(Map<String, Object?> values) async {
+    settingsUpdates.add(values);
+    _settings.addAll(values);
+    return settings();
+  }
+
+  final List<Category> _categories = [
+    const Category(id: 'c-food', code: 'food', name: 'Alimentation', type: FlowType.expense, isCommon: true),
+    const Category(id: 'c-salary', code: 'salary', name: 'Salaire', type: FlowType.income, isCommon: true),
+  ];
+
+  @override
+  Future<List<Category>> commonCategories() async => _categories;
+
+  @override
+  Future<Category> createCommonCategory({required String name, required String type}) async {
+    createdCategories.add((name, type));
+    final category = Category(id: 'c-new', code: null, name: name, type: FlowType.fromApi(type), isCommon: true);
+    _categories.add(category);
+    return category;
+  }
+
+  @override
+  Future<Category> updateCommonCategory(String id, Map<String, dynamic> changes) async {
+    categoryUpdates.add((id, changes));
+    return _categories.firstWhere((c) => c.id == id);
+  }
+}
+
+
 AppAlert fakeAlert({
   String key = 'charge_overdue:ch-1:2026-11-10',
   String type = 'CHARGE_OVERDUE',
@@ -1271,6 +1404,7 @@ Widget buildTestApp({
   ForecastsApi? forecasts,
   AnalysisApi? analysis,
   IncomeApi? income,
+  AdminApi? admin,
 }) {
   return ProviderScope(
     overrides: [
@@ -1289,6 +1423,7 @@ Widget buildTestApp({
       forecastsApiProvider.overrideWithValue(forecasts ?? FakeForecastsApi()),
       analysisApiProvider.overrideWithValue(analysis ?? FakeAnalysisApi()),
       incomeApiProvider.overrideWithValue(income ?? FakeIncomeApi()),
+      adminApiProvider.overrideWithValue(admin ?? FakeAdminApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

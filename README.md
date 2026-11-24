@@ -111,3 +111,7 @@ Voir `docs/etape-9.md`. Plus > Mes habitudes. Aucune migration, aucune nouvelle 
 ## Étape 10 : revenus (questions adaptées, revenus irréguliers, plan d'épargne)
 
 Voir `docs/etape-10.md`. Migration `0009` à appliquer (`docker compose exec api alembic upgrade head`).
+
+## Étape 11 : espace d'administration
+
+Voir `docs/etape-11.md`. Migration `0010` à appliquer (`docker compose exec api alembic upgrade head`).

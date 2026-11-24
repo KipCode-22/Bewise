@@ -151,7 +151,6 @@ class MoreScreen extends ConsumerWidget {
                       _MoreTile(
                         icon: Icons.admin_panel_settings_outlined,
                         label: t.administration,
-                        soon: true,
                         onTap: () => context.push(Routes.moreAdmin),
                       ),
                     ],
