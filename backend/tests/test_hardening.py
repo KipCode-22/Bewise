@@ -208,3 +208,11 @@ def test_smtp_is_chosen_only_when_configured(monkeypatch) -> None:
 )
 def test_totp_matches_rfc_vectors(secret, step, expected) -> None:
     assert totp.code_at_step(secret, step, digits=8) == expected
+
+
+def test_without_smtp_the_code_is_readable_in_the_logs(caplog) -> None:
+    from app.core.email import ConsoleEmailSender
+
+    ConsoleEmailSender().send_password_reset("alice@example.com", "482915")
+    assert "482915" in caplog.text and "alice@example.com" in caplog.text
+    assert "Aucun serveur SMTP" in caplog.text

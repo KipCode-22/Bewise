@@ -21,5 +21,19 @@ def revoke_all_refresh_tokens(db: Session, user_id: uuid.UUID) -> None:
     )
 
 
-def get_reset_token(db: Session, token_hash: str) -> PasswordResetToken | None:
-    return db.scalar(select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash))
+def latest_pending_reset(db: Session, user_id) -> PasswordResetToken | None:
+    """Le dernier code de réinitialisation non utilisé de ce compte (les précédents sont annulés à chaque demande)."""
+    return db.scalar(
+        select(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user_id, PasswordResetToken.used_at.is_(None))
+        .order_by(PasswordResetToken.created_at.desc())
+        .limit(1)
+    )
+
+
+def cancel_pending_resets(db: Session, user_id) -> None:
+    db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user_id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=utcnow())
+    )

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/utils/validators.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/auth_scaffold.dart';
 import '../../../shared/widgets/error_banner.dart';
@@ -12,7 +14,10 @@ import '../../../shared/widgets/primary_button.dart';
 import '../data/auth_api.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
-  const ResetPasswordScreen({super.key});
+  const ResetPasswordScreen({super.key, this.email});
+
+  /// Email saisi à l'étape précédente (« Mot de passe oublié »), s'il est connu.
+  final String? email;
 
   @override
   ConsumerState<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -20,6 +25,7 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
 
 class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
+  late final _email = TextEditingController(text: widget.email ?? '');
   final _code = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
@@ -29,6 +35,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 
   @override
   void dispose() {
+    _email.dispose();
     _code.dispose();
     _password.dispose();
     super.dispose();
@@ -43,7 +50,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       _error = null;
     });
     try {
-      await ref.read(authApiProvider).resetPassword(_code.text.trim(), _password.text);
+      await ref.read(authApiProvider).resetPassword(_email.text.trim(), _code.text.trim(), _password.text);
       if (mounted) setState(() => _done = true);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = t.apiError(e));
@@ -75,10 +82,27 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             children: [
               if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
               AppTextField(
+                controller: _email,
+                label: t.email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return t.emailRequired;
+                  return isValidEmail(v) ? null : t.emailInvalid;
+                },
+              ),
+              const SizedBox(height: 14),
+              AppTextField(
                 controller: _code,
                 label: t.resetCode,
+                hint: '123456',
+                keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.next,
-                validator: (v) => (v == null || v.trim().isEmpty) ? t.fieldRequired : null,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+                autofocus: widget.email != null,
+                validator: (v) => RegExp(r'^\d{6}$').hasMatch(v ?? '') ? null : t.resetCodeInvalid,
               ),
               const SizedBox(height: 14),
               AppTextField(
@@ -105,6 +129,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        TextButton(onPressed: () => context.go(Routes.forgotPassword), child: Text(t.resendCode)),
         TextButton(onPressed: () => context.go(Routes.login), child: Text(t.backToLogin)),
       ],
     );

@@ -32,6 +32,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     super.dispose();
   }
 
+  void _goToCode() {
+    final email = _email.text.trim();
+    context.go(Uri(path: Routes.resetPassword, queryParameters: {if (email.isNotEmpty) 'email': email}).toString());
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
@@ -60,7 +65,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         title: t.forgotSentTitle,
         subtitle: t.forgotSentBody,
         children: [
-          PrimaryButton(label: t.haveCode, onPressed: () => context.go(Routes.resetPassword)),
+          PrimaryButton(label: t.enterCode, onPressed: _goToCode),
           const SizedBox(height: 8),
           TextButton(onPressed: () => context.go(Routes.login), child: Text(t.backToLogin)),
         ],
@@ -95,7 +100,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        TextButton(onPressed: () => context.go(Routes.resetPassword), child: Text(t.haveCode)),
+        TextButton(onPressed: _goToCode, child: Text(t.haveCode)),
         TextButton(
           onPressed: () => context.go(Routes.login),
           style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),

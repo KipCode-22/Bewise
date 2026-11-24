@@ -9,37 +9,44 @@ import smtplib
 from email.message import EmailMessage
 from typing import Protocol
 
+from app.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 
 class EmailSender(Protocol):
-    def send_password_reset(self, to_email: str, token: str) -> None: ...
+    def send_password_reset(self, to_email: str, code: str) -> None: ...
 
 
 class ConsoleEmailSender:
-    """Développement : le jeton apparaît dans les logs du serveur."""
+    """Développement (pas de SMTP_HOST) : le code apparaît dans les logs du serveur (`docker compose logs api`)."""
 
-    def send_password_reset(self, to_email: str, token: str) -> None:
-        logger.warning("[DEV] Réinitialisation du mot de passe pour %s | jeton : %s", to_email, token)
+    def send_password_reset(self, to_email: str, code: str) -> None:
+        logger.warning(
+            "[DEV] Aucun serveur SMTP configuré : code de réinitialisation pour %s = %s (valable %s min)",
+            to_email,
+            code,
+            settings.password_reset_expire_minutes,
+        )
 
 
-def password_reset_message(sender: str, to_email: str, token: str) -> EmailMessage:
+def password_reset_message(sender: str, to_email: str, code: str) -> EmailMessage:
     """Message bilingue : on ne connaît pas forcément la langue de la personne qui a oublié son mot de passe."""
     message = EmailMessage()
-    message["Subject"] = "beWise : réinitialisation du mot de passe / password reset"
+    message["Subject"] = f"beWise : votre code {code} / your code {code}"
     message["From"] = sender
     message["To"] = to_email
     message.set_content(
         "Bonjour,\n\n"
-        "Vous avez demandé à réinitialiser votre mot de passe beWise. Dans l'application, ouvrez "
-        "« Mot de passe oublié », puis « J'ai déjà un code », et saisissez ce code (valable 30 minutes) :\n\n"
-        f"    {token}\n\n"
+        "Vous avez demandé à réinitialiser votre mot de passe beWise. Saisissez ce code dans l'application "
+        f"(valable {settings.password_reset_expire_minutes} minutes) :\n\n"
+        f"    {code}\n\n"
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe ne change pas.\n\n"
         "---\n\n"
         "Hello,\n\n"
-        "You asked to reset your beWise password. In the app, open \"Forgot password\", then \"I already have a code\", "
-        "and enter this code (valid for 30 minutes):\n\n"
-        f"    {token}\n\n"
+        "You asked to reset your beWise password. Enter this code in the app "
+        f"(valid for {settings.password_reset_expire_minutes} minutes):\n\n"
+        f"    {code}\n\n"
         "If you did not ask for this, ignore this message: your password stays the same.\n"
     )
     return message
@@ -49,9 +56,9 @@ class SmtpEmailSender:
     def __init__(self, config) -> None:
         self.config = config
 
-    def send_password_reset(self, to_email: str, token: str) -> None:
+    def send_password_reset(self, to_email: str, code: str) -> None:
         c = self.config
-        message = password_reset_message(c.smtp_from, to_email, token)
+        message = password_reset_message(c.smtp_from, to_email, code)
         try:
             with smtplib.SMTP(c.smtp_host, c.smtp_port, timeout=10) as smtp:
                 if c.smtp_starttls:

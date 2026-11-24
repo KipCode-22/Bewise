@@ -101,3 +101,40 @@ sensibles journalisées), et la double authentification des administrateurs pré
 - La carte « Prévision (estimation) » de l'accueil reste et ouvre Plus > Prévisions. Le bouton « Analyser mes
   habitudes » des prévisions ouvre l'analyse par-dessus : le retour ramène aux prévisions.
 - Tests mis à jour : `navigation_test.dart` (4 onglets), `forecasts_test.dart`, `analysis_test.dart`.
+
+## Correction : réinitialisation du mot de passe par code à 6 chiffres
+**Problème constaté** : le « code » envoyé était un jeton aléatoire de 64 caractères, impossible à recopier sur un
+téléphone ; et sans serveur SMTP configuré, il n'arrivait par aucun email (il n'était visible que dans les logs).
+
+**Ce qui change**
+- Le serveur envoie un **code à 6 chiffres**, valable 30 minutes. L'écran demande **l'email + le code + le nouveau
+  mot de passe** ; l'email saisi sur « Mot de passe oublié » est repris automatiquement.
+- Sécurité d'un code court :
+  - il ne vaut que pour **ce** compte ;
+  - **5 mauvais codes l'annulent** (impossible d'essayer le million de combinaisons) ;
+  - chaque nouvelle demande annule le code précédent ;
+  - toujours 3 demandes par heure au maximum ;
+  - le code est stocké sous forme d'empreinte HMAC liée à la clé secrète du serveur, jamais en clair.
+- Pas de migration : la table `password_reset_tokens` existante est réutilisée ; les échecs sont comptés dans le
+  journal d'audit (`PASSWORD_RESET_FAILED`).
+- Un vrai défaut trouvé par les tests et corrigé : la session ne s'enregistre pas automatiquement (`autoflush=False`),
+  donc l'échec en cours n'était pas compté ; un `flush()` explicite le corrige.
+
+**Recevoir le code**
+- Sans SMTP (développement) : le code est dans les logs du serveur :
+  `docker compose logs api | grep "code de réinitialisation"` →
+  `[DEV] Aucun serveur SMTP configuré : code de réinitialisation pour alice@… = 904432 (valable 30 min)`.
+- Par un vrai email, par exemple avec Gmail : activez la validation en deux étapes du compte Google, créez un
+  « mot de passe d'application » (Compte Google > Sécurité), puis dans `.env` :
+  ```
+  SMTP_HOST=smtp.gmail.com
+  SMTP_PORT=587
+  SMTP_USER=votre.adresse@gmail.com
+  SMTP_PASSWORD=le-mot-de-passe-d-application-de-16-lettres
+  SMTP_FROM=beWise <votre.adresse@gmail.com>
+  ```
+  puis `docker compose up -d` pour relancer le serveur avec ces valeurs.
+
+**Tests** : 338 côté serveur (5 nouveaux dans `test_auth.py`, 1 dans `test_hardening.py`), 169 côté mobile
+(`test/password_reset_test.dart`). Parcours réel vérifié sur PostgreSQL : demande → code lu dans les logs → mauvais
+code refusé → bon code accepté → l'ancien mot de passe est refusé, le nouveau fonctionne.

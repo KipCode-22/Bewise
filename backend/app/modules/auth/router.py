@@ -60,7 +60,7 @@ def forgot_password(
 def reset_password(
     payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)
 ) -> MessageResponse:
-    service.reset_password(db, payload.token, payload.new_password, client_ip(request))
+    service.reset_password(db, payload.email, payload.code, payload.new_password, client_ip(request))
     return MessageResponse(message="Mot de passe mis à jour. Veuillez vous reconnecter.")
 
 

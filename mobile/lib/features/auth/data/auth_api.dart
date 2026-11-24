@@ -11,7 +11,7 @@ abstract class AuthApi {
   Future<TokenPair> login(String email, String password, {String? otp});
   Future<void> register(String email, String password);
   Future<void> forgotPassword(String email);
-  Future<void> resetPassword(String token, String newPassword);
+  Future<void> resetPassword(String email, String code, String newPassword);
   Future<void> logout(String refreshToken);
   Future<SessionUser> me();
 }
@@ -41,8 +41,11 @@ class HttpAuthApi implements AuthApi {
       });
 
   @override
-  Future<void> resetPassword(String token, String newPassword) => guardApi(() async {
-        await _dio.post<void>('/auth/reset-password', data: {'token': token, 'new_password': newPassword});
+  Future<void> resetPassword(String email, String code, String newPassword) => guardApi(() async {
+        await _dio.post<void>(
+          '/auth/reset-password',
+          data: {'email': email, 'code': code, 'new_password': newPassword},
+        );
       });
 
   @override

@@ -53,20 +53,25 @@ class AppStrings {
         'Indiquez votre email pour recevoir un lien de réinitialisation.',
         "Enter your email and we'll send you a reset link.",
       );
-  String get sendLink => _t('Envoyer le lien', 'Send link');
+  String get sendLink => _t('Recevoir un code', 'Get a code');
   String get forgotSentTitle => _t('Demande envoyée', 'Request sent');
   String get forgotSentBody => _t(
-        "Si un compte existe pour cet email, un message de réinitialisation vous a été envoyé.",
-        'If an account exists for this email, a reset message has been sent.',
+        "Si un compte existe pour cet email, un code à 6 chiffres vient d'y être envoyé. Il est valable 30 minutes "
+            "(pensez à regarder dans les courriers indésirables).",
+        'If an account exists for this email, a 6-digit code has just been sent to it. It is valid for 30 minutes '
+            '(check your spam folder too).',
       );
   String get haveCode => _t("J'ai déjà un code", 'I already have a code');
+  String get enterCode => _t('Saisir le code', 'Enter the code');
+  String get resendCode => _t('Recevoir un nouveau code', 'Get a new code');
+  String get resetCodeInvalid => _t('Saisissez les 6 chiffres du code', 'Enter the 6 digits of the code');
   String get backToLogin => _t('Retour à la connexion', 'Back to sign in');
   String get resetTitle => _t('Nouveau mot de passe', 'New password');
   String get resetSubtitle => _t(
-        'Collez le code reçu, puis choisissez un nouveau mot de passe.',
-        'Paste the code you received, then choose a new password.',
+        'Saisissez le code à 6 chiffres reçu par email, puis choisissez un nouveau mot de passe.',
+        'Enter the 6-digit code you received by email, then choose a new password.',
       );
-  String get resetCode => _t('Code de réinitialisation', 'Reset code');
+  String get resetCode => _t('Code à 6 chiffres', '6-digit code');
   String get newPassword => _t('Nouveau mot de passe', 'New password');
   String get resetAction => _t('Mettre à jour le mot de passe', 'Update password');
   String get resetDoneTitle => _t('Mot de passe mis à jour', 'Password updated');
@@ -84,7 +89,10 @@ class AppStrings {
   String get errInvalidCredentials => _t('Email ou mot de passe incorrect.', 'Incorrect email or password.');
   String get errEmailTaken => _t('Un compte existe déjà avec cet email.', 'An account already exists with this email.');
   String get errAccountDisabled => _t('Ce compte est désactivé.', 'This account has been disabled.');
-  String get errInvalidReset => _t('Code invalide ou expiré.', 'Invalid or expired code.');
+  String get errInvalidReset => _t(
+        'Code incorrect ou expiré. Vérifiez l\'email et le code, ou demandez un nouveau code.',
+        'Incorrect or expired code. Check the email and the code, or ask for a new code.',
+      );
   String get errInvalidData => _t('Certaines informations sont invalides.', 'Some information is invalid.');
   String get errNetwork => _t(
         'Connexion impossible. Vérifiez votre réseau et réessayez.',
@@ -1871,6 +1879,8 @@ class AppStrings {
         return _t('Connexion bloquée (trop de tentatives)', 'Sign-in blocked (too many attempts)');
       case 'REFRESH_REUSE_GRACE':
         return _t('Session renouvelée deux fois de suite', 'Session refreshed twice in a row');
+      case 'PASSWORD_RESET_FAILED':
+        return _t('Mauvais code de réinitialisation', 'Wrong reset code');
       case 'PASSWORD_RESET_THROTTLED':
         return _t('Mot de passe oublié : limite atteinte', 'Password reset: limit reached');
       case 'TWO_FACTOR_ENABLED':

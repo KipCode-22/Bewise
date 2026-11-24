@@ -69,8 +69,15 @@ class FakeAuthApi implements AuthApi {
   @override
   Future<void> forgotPassword(String email) async {}
 
+  /// Le « bon » code de réinitialisation, dans les tests.
+  static const resetCode = '482915';
+  final List<(String, String)> resets = [];
+
   @override
-  Future<void> resetPassword(String token, String newPassword) async {}
+  Future<void> resetPassword(String email, String code, String newPassword) async {
+    if (code != resetCode) throw const ApiException(statusCode: 400);
+    resets.add((email, code));
+  }
 
   @override
   Future<void> logout(String refreshToken) async => logoutCalls++;

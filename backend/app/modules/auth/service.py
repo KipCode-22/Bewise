@@ -6,6 +6,10 @@ Principes appliqués :
 - refresh token à rotation : chaque utilisation en produit un nouveau ;
 - chaque événement sensible est écrit dans le journal d'audit.
 """
+import hashlib
+import hmac
+import secrets
+import uuid
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -37,8 +41,8 @@ EMAIL_TAKEN = "Un compte existe déjà avec cet email."
 INVALID_CREDENTIALS = "Email ou mot de passe incorrect."
 ACCOUNT_DISABLED = "Ce compte est désactivé."
 SESSION_EXPIRED = "Session expirée. Veuillez vous reconnecter."
-INVALID_RESET = "Lien invalide ou expiré."
-FORGOT_PASSWORD_MESSAGE = "Si un compte existe pour cet email, un lien de réinitialisation a été envoyé."
+INVALID_RESET = "Code incorrect ou expiré."
+FORGOT_PASSWORD_MESSAGE = "Si un compte existe pour cet email, un code de réinitialisation a été envoyé."
 TOO_MANY_ATTEMPTS = "Trop de tentatives. Réessayez dans quelques minutes."
 OTP_REQUIRED = "Saisissez le code de votre application d'authentification."
 OTP_INVALID = "Code de vérification incorrect."
@@ -240,7 +244,17 @@ def logout(db: Session, raw_refresh_token: str) -> None:
         db.commit()
 
 
+RESET_CODE_MAX_ATTEMPTS = 5
+
+
+def _reset_code_hash(token_id: uuid.UUID, code: str) -> str:
+    """Empreinte du code, liée à sa ligne et à la clé secrète du serveur : la base seule ne permet pas de le retrouver."""
+    message = f"{token_id}:{code}".encode()
+    return hmac.new(settings.secret_key.encode(), message, hashlib.sha256).hexdigest()
+
+
 def forgot_password(db: Session, email: str, email_sender: EmailSender, ip: str | None) -> None:
+    """Envoie un code à 6 chiffres, valable 30 minutes. Une nouvelle demande annule le code précédent."""
     user = users_repo.get_by_email(db, normalize_email(email))
     if user is not None and user.is_active:
         recent = db.scalar(
@@ -255,27 +269,44 @@ def forgot_password(db: Session, email: str, email_sender: EmailSender, ip: str 
             audit.record(db, audit.PASSWORD_RESET_THROTTLED, target_user_id=user.id, ip=ip)
             db.commit()
             return
-        raw_token = generate_opaque_token()
+        auth_repo.cancel_pending_resets(db, user.id)
+        code = f"{secrets.randbelow(10**6):06d}"
+        token_id = uuid.uuid4()
         db.add(
             PasswordResetToken(
+                id=token_id,
                 user_id=user.id,
-                token_hash=hash_token(raw_token),
+                token_hash=_reset_code_hash(token_id, code),
                 expires_at=utcnow() + timedelta(minutes=settings.password_reset_expire_minutes),
             )
         )
         audit.record(db, audit.PASSWORD_RESET_REQUESTED, target_user_id=user.id, ip=ip)
         db.commit()
-        email_sender.send_password_reset(user.email, raw_token)
+        email_sender.send_password_reset(user.email, code)
     # Réponse identique que le compte existe ou non (voir le router).
 
 
-def reset_password(db: Session, raw_token: str, new_password: str, ip: str | None) -> None:
-    row = auth_repo.get_reset_token(db, hash_token(raw_token))
-    if row is None or row.used_at is not None or as_utc(row.expires_at) <= utcnow():
+def reset_password(db: Session, email: str, code: str, new_password: str, ip: str | None) -> None:
+    """Vérifie le code de CE compte. 5 erreurs annulent le code : impossible de deviner parmi le million possible."""
+    user = users_repo.get_by_email(db, normalize_email(email))
+    row = auth_repo.latest_pending_reset(db, user.id) if user is not None and user.is_active else None
+    if row is None or as_utc(row.expires_at) <= utcnow():
         raise AppError(400, INVALID_RESET)
 
-    user = users_repo.get_by_id(db, row.user_id)
-    if user is None or not user.is_active:
+    cleaned = "".join(ch for ch in code if ch.isdigit())
+    if not hmac.compare_digest(_reset_code_hash(row.id, cleaned), row.token_hash):
+        audit.record(db, audit.PASSWORD_RESET_FAILED, target_user_id=user.id, ip=ip)
+        db.flush()  # pour que le comptage inclue cet échec
+        failures = db.scalar(
+            select(func.count(AuditLog.id)).where(
+                AuditLog.action == audit.PASSWORD_RESET_FAILED,
+                AuditLog.target_user_id == user.id,
+                AuditLog.created_at >= as_utc(row.created_at),
+            )
+        )
+        if failures >= RESET_CODE_MAX_ATTEMPTS:
+            row.used_at = utcnow()  # code annulé : il faudra en demander un nouveau
+        db.commit()
         raise AppError(400, INVALID_RESET)
 
     user.password_hash = hash_password(new_password)

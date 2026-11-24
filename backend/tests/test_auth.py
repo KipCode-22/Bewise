@@ -91,15 +91,19 @@ def test_forgot_password_does_not_reveal_unknown_email(client, email_sender) -> 
     assert len(email_sender.sent) == 1  # mais aucun email pour le compte inexistant
 
 
+def _reset(client, code, password="NouveauMdp456", email="alice@example.com"):
+    body = {"email": email, "code": code, "new_password": password}
+    return client.post(f"{API}/auth/reset-password", json=body)
+
+
 def test_password_reset_flow(client, email_sender) -> None:
     tokens = register_and_login(client)
     client.post(f"{API}/auth/forgot-password", json={"email": "alice@example.com"})
     assert len(email_sender.sent) == 1
-    reset_token = email_sender.sent[0][1]
+    code = email_sender.sent[0][1]
+    assert len(code) == 6 and code.isdigit()  # facile à recopier sur un téléphone
 
-    done = client.post(
-        f"{API}/auth/reset-password", json={"token": reset_token, "new_password": "NouveauMdp456"}
-    )
+    done = _reset(client, f"{code[:3]} {code[3:]}", email="Alice@Example.com")  # espaces et majuscules tolérés
     assert done.status_code == 200
 
     assert login(client, password=PASSWORD).status_code == 401  # ancien mot de passe refusé
@@ -109,8 +113,55 @@ def test_password_reset_flow(client, email_sender) -> None:
     old_session = client.post(f"{API}/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
     assert old_session.status_code == 401
 
-    # Le jeton de réinitialisation ne sert qu'une fois.
-    reuse = client.post(
-        f"{API}/auth/reset-password", json={"token": reset_token, "new_password": "Encore789Mdp"}
-    )
-    assert reuse.status_code == 400
+    # Le code ne sert qu'une fois.
+    assert _reset(client, code, "Encore789Mdp").status_code == 400
+
+
+def test_reset_code_belongs_to_one_account(client, email_sender) -> None:
+    register(client)
+    register(client, "bob@example.com")
+    client.post(f"{API}/auth/forgot-password", json={"email": "alice@example.com"})
+    code = email_sender.sent[0][1]
+    assert _reset(client, code, email="bob@example.com").status_code == 400
+    assert _reset(client, code, email="inconnu@example.com").status_code == 400
+    assert _reset(client, code).status_code == 200
+
+
+def test_a_new_request_cancels_the_previous_code(client, email_sender) -> None:
+    register(client)
+    client.post(f"{API}/auth/forgot-password", json={"email": "alice@example.com"})
+    client.post(f"{API}/auth/forgot-password", json={"email": "alice@example.com"})
+    first, second = email_sender.sent[0][1], email_sender.sent[1][1]
+    if first != second:
+        assert _reset(client, first).status_code == 400
+    assert _reset(client, second).status_code == 200
+
+
+def test_five_wrong_codes_cancel_the_code(client, email_sender) -> None:
+    register(client)
+    client.post(f"{API}/auth/forgot-password", json={"email": "alice@example.com"})
+    code = email_sender.sent[0][1]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        response = _reset(client, wrong)
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Code incorrect ou expiré."
+    # Même le bon code ne marche plus : on ne peut pas essayer le million de combinaisons.
+    assert _reset(client, code).status_code == 400
+    # Un nouveau code fonctionne.
+    client.post(f"{API}/auth/forgot-password", json={"email": "alice@example.com"})
+    assert _reset(client, email_sender.sent[-1][1]).status_code == 200
+
+
+def test_expired_code_is_refused(client, email_sender, session_factory) -> None:
+    from datetime import datetime, timezone
+
+    from app.modules.auth.models import PasswordResetToken
+
+    register(client)
+    client.post(f"{API}/auth/forgot-password", json={"email": "alice@example.com"})
+    with session_factory() as db:
+        for row in db.query(PasswordResetToken):
+            row.expires_at = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        db.commit()
+    assert _reset(client, email_sender.sent[0][1]).status_code == 400

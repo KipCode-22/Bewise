@@ -206,7 +206,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.login, builder: (context, state) => const LoginScreen()),
       GoRoute(path: Routes.register, builder: (context, state) => const RegisterScreen()),
       GoRoute(path: Routes.forgotPassword, builder: (context, state) => const ForgotPasswordScreen()),
-      GoRoute(path: Routes.resetPassword, builder: (context, state) => const ResetPasswordScreen()),
+      GoRoute(
+        path: Routes.resetPassword,
+        // L'email saisi sur « Mot de passe oublié » est transmis : pas besoin de le retaper.
+        builder: (context, state) => ResetPasswordScreen(email: state.uri.queryParameters['email']),
+      ),
       GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: Routes.debtsQuestion, builder: (context, state) => const DebtsQuestionScreen()),
       StatefulShellRoute.indexedStack(
