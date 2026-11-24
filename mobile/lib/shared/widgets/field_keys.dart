@@ -19,6 +19,20 @@ abstract final class FieldKeys {
   static const paymentInterest = Key('field-payment-interest');
   static const monthlyBudget = Key('field-monthly-budget');
 
+  // Simulateur
+  static const simName = Key('field-sim-name');
+  static const simAmount = Key('field-sim-amount');
+  static const simCategory = Key('field-sim-category');
+  static const simPurchaseDate = Key('field-sim-purchase-date');
+  static const simDeferredDate = Key('field-sim-deferred-date');
+  static const savingsCategory = Key('field-savings-category');
+  static const savingsPurchase = Key('field-savings-purchase');
+
+  /// Façon de payer n°[index] : nombre d'échéances, taux, objectif.
+  static Key simCount(int index) => Key('field-sim-count-$index');
+  static Key simRate(int index) => Key('field-sim-rate-$index');
+  static Key simGoal(int index) => Key('field-sim-goal-$index');
+
   /// Échéance saisie à la main n°[index] : sa date et son montant.
   static Key manualDate(int index) => Key('field-manual-date-$index');
   static Key manualAmount(int index) => Key('field-manual-amount-$index');

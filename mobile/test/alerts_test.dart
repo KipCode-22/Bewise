@@ -198,14 +198,14 @@ void main() {
       for (final label in ['Alertes', 'Charges récurrentes', "Objectifs d'épargne"]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
-      // Seuls Portefeuilles et Simulateur restent à venir.
-      expect(find.text('Bientôt'), findsNWidgets(2));
+      // Seul Portefeuilles reste à venir (le Simulateur existe depuis l'étape 7).
+      expect(find.text('Bientôt'), findsNWidgets(1));
     });
 
     testWidgets('un ADMIN voit en plus Administration, encore à venir', (tester) async {
       await _pump(tester, auth: FakeAuthApi(role: 'ADMIN'));
       await _openTab(tester, 'Plus');
-      expect(find.text('Bientôt'), findsNWidgets(3));
+      expect(find.text('Bientôt'), findsNWidgets(2));
     });
   });
 }

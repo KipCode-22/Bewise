@@ -375,10 +375,6 @@ class AppStrings {
         "Pour l'instant, beWise gère un seul portefeuille : tout votre argent est additionné dans votre solde. Plusieurs portefeuilles (espèces, Mobile Money, banque) viendront plus tard.",
         'For now, beWise manages a single wallet: all your money is added up in your balance. Several wallets (cash, mobile money, bank) will come later.',
       );
-  String get simulatorSoon => _t(
-        'Testez l\'effet d\'un achat sur votre budget avant de le faire.',
-        'Test the effect of a purchase on your budget before making it.',
-      );
   String get adminSoon => _t(
         "La gestion des utilisateurs et des catégories communes depuis l'application arrive bientôt.",
         'Managing users and common categories from the app is coming soon.',
@@ -1055,4 +1051,260 @@ class AppStrings {
   String alertReceivableDueSoon(String name, String amount, int days) => days == 0
       ? _t('« $name » doit vous rembourser $amount aujourd\'hui.', '“$name” is due to pay you back $amount today.')
       : _t('« $name » doit vous rembourser $amount dans ${_daysText(days)}.', '“$name” is due to pay you back $amount in ${_daysText(days)}.');
+
+  // ---------------------------------------------------------------- Simulateur (étape 7)
+  String _monthsText(int months) =>
+      _en ? (months == 1 ? '1 month' : '$months months') : '$months mois';
+
+  String get simTabPurchase => _t("Et si j'achète ?", 'What if I buy?');
+  String get simTabSavings => _t("Scénario d'économie", 'Savings scenario');
+  String get simIntro => _t(
+        "Testez un achat avant de le faire : beWise compare un achat immédiat et un achat différé, avec vos charges, vos dettes et vos objectifs. La décision vous appartient.",
+        'Test a purchase before making it: beWise compares buying now and buying later, with your bills, debts and goals. The decision is yours.',
+      );
+  String get purchaseNameLabel => _t('Quel achat ?', 'What purchase?');
+  String get purchaseNameHint => _t('Téléphone, moto, frais de scolarité…', 'Phone, motorbike, school fees…');
+  String get purchaseNameRequired => _t("Donnez un nom à l'achat.", 'Give the purchase a name.');
+  String get purchaseDateLabel => _t("Date de l'achat", 'Purchase date');
+  String get deferredDateLabel => _t("Date de l'achat différé", 'Deferred purchase date');
+  String get deferredDefault => _t('Après votre prochain revenu', 'After your next income');
+  String get categoryOptionalLabel => _t('Catégorie (facultatif)', 'Category (optional)');
+  String get essentialTitle => _t('Achat essentiel', 'Essential purchase');
+  String get essentialSubtitle => _t(
+        'Nourriture, santé, loyer, scolarité… Sans choix de votre part, beWise se fie à la catégorie.',
+        'Food, health, rent, school… If you do not choose, beWise goes by the category.',
+      );
+  String get payOptionsTitle => _t("Façons de payer (jusqu'à 3)", 'Ways to pay (up to 3)');
+  String payKindLabel(String code) {
+    switch (code) {
+      case 'INSTALLMENTS':
+        return _t('En plusieurs fois', 'In installments');
+      case 'GOAL':
+        return _t('Avec un objectif', 'From a goal');
+      default:
+        return _t('Comptant', 'Cash');
+    }
+  }
+
+  String get addPayOption => _t('Ajouter une façon de payer', 'Add a way to pay');
+  String get removePayOption => _t('Retirer cette façon de payer', 'Remove this way to pay');
+  String get goalChoiceLabel => _t('Objectif utilisé', 'Goal used');
+  String get goalChoiceRequired => _t('Choisissez un objectif.', 'Choose a goal.');
+  String get noActiveGoals => _t("Aucun objectif actif pour l'instant.", 'No active goal yet.');
+  String get simulateAction => _t('Simuler', 'Simulate');
+  String simError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    if (e.statusCode == 422) {
+      return _t(
+        'Simulation impossible : vérifiez le montant, les dates et les façons de payer.',
+        'Cannot simulate: check the amount, the dates and the ways to pay.',
+      );
+    }
+    return errGeneric;
+  }
+
+  // Résultat
+  String get simBaselineTitle => _t('Sans cet achat', 'Without this purchase');
+  String simBaselineLine(String perDay, String date) =>
+      _t("Vous pouvez dépenser $perDay par jour jusqu'au $date.", 'You can spend $perDay a day until $date.');
+  String simProjectedLine(String amount, String date) =>
+      _t('Solde prévu au $date : $amount', 'Expected balance on $date: $amount');
+  String payOptionTitle(String code, int count, String? rate, String? goalName) {
+    switch (code) {
+      case 'INSTALLMENTS':
+        final base = _t('En $count fois', 'In $count payments');
+        return rate == null ? base : _t('$base à $rate', '$base at $rate');
+      case 'GOAL':
+        return _t('Avec « ${goalName ?? ''} »', 'From “${goalName ?? ''}”');
+      default:
+        return _t('Comptant', 'Cash');
+    }
+  }
+
+  String simTotalCost(String amount) => _t('Coût total : $amount', 'Total cost: $amount');
+  String simInterest(String amount) => _t('dont intérêts : $amount', 'including interest: $amount');
+  String simInstallment(String amount, String frequency) => frequency == 'WEEKLY'
+      ? _t('$amount par semaine', '$amount a week')
+      : _t('$amount par mois', '$amount a month');
+  String simGoalUsed(String amount, String progress) =>
+      _t("Pris sur l'objectif : $amount (il restera à $progress)", 'Taken from the goal: $amount (it will be at $progress)');
+  String get simNow => _t('Maintenant', 'Now');
+  String simOn(String date) => _t('Le $date', 'On $date');
+
+  String assessmentLabel(String code) {
+    switch (code) {
+      case 'COMFORTABLE':
+        return _t('Confortable', 'Comfortable');
+      case 'TIGHT':
+        return _t('Serré', 'Tight');
+      case 'DIFFICULT':
+        return _t('Difficile', 'Difficult');
+      case 'TO_PLAN':
+        return _t('À prévoir', 'To plan');
+      default:
+        return _t('Impossible', 'Not possible');
+    }
+  }
+
+  String assessmentExplain(String code) {
+    switch (code) {
+      case 'COMFORTABLE':
+        return _t('Votre budget du jour reste confortable.', 'Your daily budget stays comfortable.');
+      case 'TIGHT':
+        return _t('Possible, mais votre budget devient serré.', 'Possible, but your budget gets tight.');
+      case 'DIFFICULT':
+        return _t(
+          'Des charges ou des échéances ne seraient plus couvertes.',
+          'Some bills or debt payments would no longer be covered.',
+        );
+      case 'TO_PLAN':
+        return _t(
+          "Achat essentiel : organisez-le pour qu'il ne mette pas vos charges en danger.",
+          'Essential purchase: plan it so it does not put your bills at risk.',
+        );
+      default:
+        return _t("Vous n'avez pas cet argent pour l'instant.", "You don't have this money yet.");
+    }
+  }
+
+  String simPerDayAfter(String amount) => _t('Il resterait $amount par jour', '$amount a day would be left');
+  String simAvailableAfter(String amount) => _t('Disponible après : $amount', 'Available after: $amount');
+  String simPrepare(String amount, String date) =>
+      _t('Pour être prêt le $date, mettez $amount de côté par jour', 'To be ready on $date, set aside $amount a day');
+  String simPerDayIfPreparing(String amount) =>
+      _t('(il vous resterait $amount par jour)', '($amount a day would be left)');
+  String simGoalBroken(String name, String amount) => _t(
+        "L'objectif « $name » ne tiendrait plus ($amount à mettre de côté d'ici votre prochain revenu).",
+        'The goal “$name” would no longer be on track ($amount to set aside before your next income).',
+      );
+  String get simWhy => _t('Pourquoi ?', 'Why?');
+
+  String simFactorLabel(String code) {
+    switch (code) {
+      case 'available_before':
+        return _t('Disponible avant', 'Available before');
+      case 'paid_before_horizon':
+        return _t('Payé avant le prochain revenu', 'Paid before your next income');
+      case 'available_after':
+        return _t('Disponible après', 'Available after');
+      case 'per_day_after':
+        return _t('Par jour après', 'Per day after');
+      case 'goal_used':
+        return _t("Pris sur l'objectif", 'Taken from the goal');
+      case 'paid_after_horizon':
+        return _t('Payé après le prochain revenu', 'Paid after your next income');
+      case 'prepare_per_day':
+        return _t('À mettre de côté par jour', 'To set aside per day');
+      default:
+        return factorLabel(code);
+    }
+  }
+
+  String get simSuggestionsTitle => _t('Pistes à envisager', 'Options to consider');
+  String suggestionDefer(String date) =>
+      _t('Attendre le $date : votre budget actuel ne serait pas touché.', 'Wait until $date: your current budget would not be affected.');
+  String suggestionSpread(int count, String amount) => _t(
+        'Payer en $count fois ($amount par mois), si le vendeur l\'accepte.',
+        'Pay in $count installments ($amount a month), if the seller agrees.',
+      );
+  String suggestionUseGoal(String name, String amount) =>
+      _t('Utiliser l\'argent mis de côté pour « $name » ($amount).', 'Use the money set aside for “$name” ($amount).');
+  String suggestionCreateGoal(String weekly, String monthly, String date) => _t(
+        'Créer un objectif : $weekly par semaine ou $monthly par mois pour l\'avoir le $date.',
+        'Create a goal: $weekly a week or $monthly a month to have it by $date.',
+      );
+  String get simHypothesesTitle => _t('Hypothèses du calcul', 'Assumptions');
+
+  String hypothesisText(String code, String value) {
+    switch (code) {
+      case 'BALANCE_FROM_RECORDS':
+        return _t('Solde calculé à partir de vos opérations : $value.', 'Balance worked out from your records: $value.');
+      case 'HORIZON_NEXT_INCOME':
+        return _t("Période : jusqu'à votre prochain revenu, le $value.", 'Period: until your next income, on $value.');
+      case 'HORIZON_30_DAYS':
+        return _t(
+          "Date du prochain revenu inconnue : calcul sur 30 jours (jusqu'au $value).",
+          'Next income date unknown: worked out over 30 days (until $value).',
+        );
+      case 'COMMITMENTS_INCLUDED':
+        return _t(
+          "Charges et échéances de dettes à payer d'ici là : $value.",
+          'Bills and debt payments due by then: $value.',
+        );
+      case 'AVERAGE_DAILY_EXPENSE':
+        return _t(
+          'Vous dépensez en moyenne $value par jour (30 derniers jours).',
+          'You spend $value a day on average (last 30 days).',
+        );
+      case 'RESERVED_KEPT':
+        return _t(
+          "L'argent mis de côté pour vos objectifs ($value) reste réservé.",
+          'Money set aside for your goals ($value) stays reserved.',
+        );
+      case 'EXPECTED_INCOME_NOT_COUNTED':
+        return _t('Revenus attendus non comptés : $value.', 'Expected income not counted: $value.');
+      case 'SIMPLE_INTEREST':
+        return _t('Intérêts simples, estimés.', 'Simple interest, estimated.');
+      case 'NEXT_INCOME_UNKNOWN':
+        return _t(
+          "Le montant de votre prochain revenu n'est pas connu : ce qui se paie après n'est pas retiré de votre budget actuel.",
+          'The amount of your next income is unknown: what is paid after it is not taken from your current budget.',
+        );
+      case 'SPREAD_NEEDS_SELLER':
+        return _t('Payer en plusieurs fois suppose que le vendeur l\'accepte.', 'Paying in installments assumes the seller agrees.');
+      case 'AVERAGE_WINDOW_DAYS':
+        return _t('Moyenne calculée sur $value jours.', 'Average worked out over $value days.');
+      case 'ESTIMATE_NOT_GUARANTEED':
+        return _t("C'est une estimation, pas un résultat garanti.", 'This is an estimate, not a guaranteed result.');
+      case 'SAVING_SET_ASIDE':
+        return _t(
+          "Les durées supposent que l'économie est mise de côté chaque mois.",
+          'The durations assume the saving is set aside every month.',
+        );
+      case 'HISTORY_TOO_SHORT':
+        return _t("Il faut au moins $value jours d'historique.", 'At least $value days of history are needed.');
+      default:
+        return value.isEmpty ? code : '$code : $value';
+    }
+  }
+
+  String get simDecisionNote =>
+      _t('Ce sont des estimations : la décision vous appartient.', 'These are estimates: the decision is yours.');
+  String get simRecordExpense => _t('Enregistrer la dépense', 'Record the expense');
+  String get simCreateGoal => _t('Créer un objectif', 'Create a goal');
+  String get simRecordDebt => _t('Enregistrer comme dette', 'Record as a debt');
+  String get essentialBadge => _t('Essentiel', 'Essential');
+  String get optionalBadge => _t('Facultatif', 'Optional');
+
+  // Scénario d'économie
+  String get savingsIntro => _t(
+        "Estimez ce que rapporterait une petite réduction d'une catégorie de dépenses. C'est une piste, pas une obligation.",
+        'Estimate what a small cut in one spending category would bring. It is an idea, not an obligation.',
+      );
+  String get savingsCategoryLabel => _t('Catégorie de dépenses', 'Spending category');
+  String reductionLabel(int pct) => _t('Réduction : $pct %', 'Reduction: $pct%');
+  String get savingsPurchaseLabel => _t("Montant d'un achat à financer (facultatif)", 'Amount of a purchase to fund (optional)');
+  String get estimateAction => _t('Estimer', 'Estimate');
+  String savingsMonthlyAverage(String amount, int days) => _t(
+        'Vous dépensez en moyenne $amount par mois dans cette catégorie (calcul sur $days jours).',
+        'You spend $amount a month on average in this category (worked out over $days days).',
+      );
+  String savingsMonthlySaving(int pct, String amount) =>
+      _t('Avec −$pct % : environ $amount d\'économie par mois.', 'With −$pct%: about $amount saved a month.');
+  String savingsGoalMonths(String name, int months) =>
+      _t('« $name » atteint en ${_monthsText(months)}', '“$name” reached in ${_monthsText(months)}');
+  String savingsPurchaseMonths(String amount, int months) =>
+      _t('Achat de $amount financé en ${_monthsText(months)}', 'Purchase of $amount funded in ${_monthsText(months)}');
+  String get savingsEssentialNote => _t(
+        "Catégorie essentielle : réduire peut être difficile. Ne vous privez pas de l'essentiel.",
+        'Essential category: cutting back may be hard. Do not go without what you need.',
+      );
+  String savingsHistoryShort(int days) => _t(
+        "Pas encore assez d'historique ($days jours) : beWise a besoin d'au moins un mois de dépenses pour estimer.",
+        'Not enough history yet ($days days): beWise needs at least a month of spending to estimate.',
+      );
+  String get savingsNoSaving => _t(
+        "Aucune dépense dans cette catégorie sur la période : rien à économiser ici.",
+        'No spending in this category over the period: nothing to save here.',
+      );
 }

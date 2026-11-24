@@ -20,12 +20,29 @@ import '../data/debt.dart';
 
 /// Ce que reçoit le formulaire de création.
 class DebtFormArgs {
-  const DebtFormArgs({this.direction = DebtDirection.owed, this.fromQuestion = false});
+  const DebtFormArgs({
+    this.direction = DebtDirection.owed,
+    this.fromQuestion = false,
+    this.note,
+    this.principal,
+    this.installments,
+    this.frequency = 'MONTHLY',
+    this.rate,
+    this.firstDue,
+  });
 
   final DebtDirection direction;
 
   /// Ouvert depuis « Avez-vous des emprunts en cours ? » : enregistrer y répond.
   final bool fromQuestion;
+
+  // Valeurs proposées (ex. un achat en plusieurs fois simulé). Rien n'est envoyé avant « Enregistrer ».
+  final String? note;
+  final String? principal;
+  final int? installments;
+  final String frequency;
+  final String? rate;
+  final DateTime? firstDue;
 }
 
 final _amountFormatter = FilteringTextInputFormatter.allow(RegExp(r'[0-9., ]'));
@@ -106,7 +123,19 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
     super.initState();
     _direction = widget.args.direction;
     final debt = widget.existing;
-    if (debt == null) return;
+    if (debt == null) {
+      final args = widget.args;
+      _note.text = args.note ?? '';
+      _principal.text = _plain(args.principal ?? '');
+      _rate.text = args.rate == null ? '' : trimDecimals(args.rate!);
+      if (args.installments != null) {
+        _mode = RepaymentMode.installments;
+        _count.text = '${args.installments}';
+        _frequency = args.frequency;
+        if (args.firstDue != null) _firstDue = args.firstDue!;
+      }
+      return;
+    }
     _direction = debt.direction;
     _counterparty.text = debt.counterparty;
     _type = debt.counterpartyType;

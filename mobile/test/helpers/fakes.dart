@@ -16,6 +16,8 @@ import 'package:bewise/features/debts/data/debts_api.dart';
 import 'package:bewise/features/goals/data/goals_api.dart';
 import 'package:bewise/features/goals/data/savings_goal.dart';
 import 'package:bewise/features/recurring/data/recurring_api.dart';
+import 'package:bewise/features/simulator/data/simulation.dart';
+import 'package:bewise/features/simulator/data/simulator_api.dart';
 import 'package:bewise/features/recurring/data/recurring_charge.dart';
 import 'package:bewise/features/profile/application/profile_controller.dart';
 import 'package:bewise/features/profile/data/profile.dart';
@@ -728,6 +730,151 @@ class FakeDebtsApi implements DebtsApi {
 }
 
 
+/// Un scénario (achat maintenant ou plus tard) tel que le serveur le renvoie.
+Map<String, dynamic> fakeScenarioJson({
+  bool deferred = false,
+  String assessment = 'COMFORTABLE',
+  String perDay = '4000',
+  String available = '40000',
+  String paidAfter = '0',
+  String? prepare,
+  String? firstAfter,
+  List<Map<String, dynamic>> goals = const [],
+}) {
+  final now = today();
+  return {
+    'timing': deferred ? 'DEFERRED' : 'IMMEDIATE',
+    'purchase_date': toIsoDate(deferred ? now.add(const Duration(days: 10)) : now),
+    'paid_before_horizon': deferred ? '0' : '30000',
+    'paid_after_horizon': paidAfter,
+    'available_after': available,
+    'per_day_after': perDay,
+    'projected_balance': '50000',
+    'assessment': assessment,
+    'factors': [
+      {'code': 'available_before', 'value': '70000', 'kind': 'money'},
+      {'code': 'available_after', 'value': available, 'kind': 'money'},
+    ],
+    'goals': goals,
+    'prepare_per_day': prepare,
+    'per_day_if_preparing': prepare == null ? null : '4000',
+    'first_payment_after': firstAfter,
+  };
+}
+
+/// Réponse type de « Et si j'achète ? » : un téléphone à 30 000, confortable maintenant et plus tard.
+Map<String, dynamic> fakeSimulationJson({
+  List<Map<String, dynamic>>? options,
+  List<Map<String, dynamic>> suggestions = const [],
+  bool essential = false,
+}) {
+  final now = today();
+  return {
+    'currency': 'XAF',
+    'as_of': toIsoDate(now),
+    'horizon': toIsoDate(now.add(const Duration(days: 10))),
+    'horizon_is_next_income': true,
+    'name': 'Téléphone',
+    'amount': '30000',
+    'essential': essential,
+    'category': null,
+    'deferred_date': toIsoDate(now.add(const Duration(days: 10))),
+    'baseline': {
+      'balance': '100000',
+      'charges_due': '20000',
+      'debts_due': '0',
+      'reserved': '10000',
+      'available': '70000',
+      'per_day': '7000',
+      'days_left': 10,
+      'projected_balance': '80000',
+    },
+    'average_daily_expense': '5000',
+    'options': options ??
+        [
+          {
+            'kind': 'CASH',
+            'count': 1,
+            'frequency': 'MONTHLY',
+            'interest_rate_pct': null,
+            'total_cost': '30000',
+            'interest': '0',
+            'installment_amount': null,
+            'goal_id': null,
+            'goal_name': null,
+            'goal_used': '0',
+            'goal_progress_after': null,
+            'immediate': fakeScenarioJson(),
+            'deferred': fakeScenarioJson(
+              deferred: true,
+              perDay: '7000',
+              available: '70000',
+              paidAfter: '30000',
+              prepare: '3000',
+              firstAfter: toIsoDate(now.add(const Duration(days: 10))),
+            ),
+          },
+        ],
+    'suggestions': suggestions,
+    'hypotheses': [
+      {'code': 'BALANCE_FROM_RECORDS', 'value': '100000', 'kind': 'money'},
+      {'code': 'HORIZON_NEXT_INCOME', 'value': toIsoDate(now.add(const Duration(days: 10))), 'kind': 'date'},
+    ],
+  };
+}
+
+Map<String, dynamic> fakeSavingsJson({bool sufficient = true, bool essential = true}) => {
+      'currency': 'XAF',
+      'as_of': toIsoDate(today()),
+      'category': {'id': 'c-food', 'code': 'food', 'name': 'Alimentation', 'is_common': true},
+      'essential': essential,
+      'reduction_pct': 15,
+      'sufficient_history': sufficient,
+      'history_days': sufficient ? 120 : 12,
+      'window_days': sufficient ? 90 : 12,
+      'category_spent': '90000',
+      'monthly_average': sufficient ? '30000' : '0',
+      'monthly_saving': sufficient ? '4500' : '0',
+      'goals': sufficient
+          ? [
+              {'goal_id': 'g-1', 'name': 'Ordinateur', 'remaining': '20000', 'months': 5},
+            ]
+          : [],
+      'purchase_amount': null,
+      'purchase_months': null,
+      'hypotheses': [
+        {'code': 'ESTIMATE_NOT_GUARANTEED'},
+      ],
+    };
+
+/// Faux simulateur : renvoie les réponses préparées et garde les demandes envoyées.
+class FakeSimulatorApi implements SimulatorApi {
+  FakeSimulatorApi({Map<String, dynamic>? purchaseJson, Map<String, dynamic>? savingsJson})
+      : purchaseJson = purchaseJson ?? fakeSimulationJson(),
+        savingsJson = savingsJson ?? fakeSavingsJson();
+
+  Map<String, dynamic> purchaseJson;
+  Map<String, dynamic> savingsJson;
+  final List<Map<String, dynamic>> purchaseRequests = [];
+  final List<Map<String, dynamic>> savingsRequests = [];
+  ApiException? error;
+
+  @override
+  Future<PurchaseSimulation> purchase(Map<String, dynamic> body) async {
+    purchaseRequests.add(body);
+    if (error != null) throw error!;
+    return PurchaseSimulation.fromJson(purchaseJson);
+  }
+
+  @override
+  Future<SavingsScenario> savings(Map<String, dynamic> body) async {
+    savingsRequests.add(body);
+    if (error != null) throw error!;
+    return SavingsScenario.fromJson(savingsJson);
+  }
+}
+
+
 AppAlert fakeAlert({
   String key = 'charge_overdue:ch-1:2026-11-10',
   String type = 'CHARGE_OVERDUE',
@@ -792,6 +939,7 @@ Widget buildTestApp({
   GoalsApi? goals,
   AlertsApi? alerts,
   DebtsApi? debts,
+  SimulatorApi? simulator,
 }) {
   return ProviderScope(
     overrides: [
@@ -806,6 +954,7 @@ Widget buildTestApp({
       // Par défaut, aucune alerte : l'accueil ne contacte jamais un vrai serveur dans les tests.
       alertsApiProvider.overrideWithValue(alerts ?? FakeAlertsApi()),
       debtsApiProvider.overrideWithValue(debts ?? FakeDebtsApi()),
+      simulatorApiProvider.overrideWithValue(simulator ?? FakeSimulatorApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

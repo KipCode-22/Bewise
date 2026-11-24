@@ -25,6 +25,7 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/more/presentation/coming_soon_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
 import '../../features/profile/application/profile_controller.dart';
+import '../../features/simulator/presentation/simulator_screen.dart';
 import '../../features/profile/presentation/onboarding_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/splash/splash_screen.dart';
@@ -167,17 +168,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ],
                 ),
-                GoRoute(
-                  path: 'simulator',
-                  builder: (context, state) {
-                    final t = AppStrings.of(context);
-                    return ComingSoonScreen(
-                      title: t.simulator,
-                      message: t.simulatorSoon,
-                      icon: Icons.calculate_outlined,
-                    );
-                  },
-                ),
+                GoRoute(path: 'simulator', builder: (context, state) => const SimulatorScreen()),
                 GoRoute(
                   path: 'admin',
                   // Un lien direct ne doit pas ouvrir l'administration à un utilisateur ordinaire.
@@ -215,7 +206,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Les formulaires (plein écran, sans barre du bas) reçoivent leur contexte via `extra` ; sans lui (ex. lien direct), retour à la liste.
       GoRoute(path: Routes.alerts, builder: (context, state) => const AlertsScreen()),
-      GoRoute(path: Routes.goalNew, builder: (context, state) => const GoalFormScreen()),
+      // `extra` facultatif : un objectif pré-rempli (ex. depuis le simulateur).
+      GoRoute(
+        path: Routes.goalNew,
+        builder: (context, state) => GoalFormScreen(draft: state.extra is GoalDraft ? state.extra! as GoalDraft : null),
+      ),
       GoRoute(
         path: Routes.goalEdit,
         redirect: (context, state) => state.extra is SavingsGoal ? null : Routes.moreGoals,
@@ -239,8 +234,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.transactionNew,
-        redirect: (context, state) => state.extra is FlowType ? null : Routes.transactions,
-        builder: (context, state) => TransactionFormScreen(type: state.extra! as FlowType),
+        // `extra` : le type (dépense ou revenu), ou une opération pré-remplie (ex. depuis le simulateur).
+        redirect: (context, state) =>
+            state.extra is FlowType || state.extra is TransactionDraft ? null : Routes.transactions,
+        builder: (context, state) {
+          final extra = state.extra;
+          return extra is TransactionDraft
+              ? TransactionFormScreen(type: extra.type, draft: extra)
+              : TransactionFormScreen(type: extra! as FlowType);
+        },
       ),
       GoRoute(
         path: Routes.transactionEdit,

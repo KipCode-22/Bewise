@@ -128,7 +128,6 @@ class MoreScreen extends ConsumerWidget {
                     _MoreTile(
                       icon: Icons.calculate_outlined,
                       label: t.simulator,
-                      soon: true,
                       onTap: () => context.push(Routes.moreSimulator),
                     ),
                   ],

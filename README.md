@@ -91,3 +91,7 @@ Voir `docs/etape-6b.md`. Aucune nouvelle dépendance Flutter : `flutter pub get`
 ## Étape 7A : simulateur de décision financière (serveur)
 
 Voir `docs/etape-7a.md`. Aucune migration. Le cahier des charges est dans `docs/cahier-des-charges.md`.
+
+## Étape 7B : simulateur de décision financière (mobile)
+
+Voir `docs/etape-7b.md`. Aucune nouvelle dépendance Flutter (backend de l'étape 7A requis, sans migration).

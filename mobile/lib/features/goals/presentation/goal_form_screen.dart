@@ -16,10 +16,20 @@ import '../application/goals_providers.dart';
 import '../data/savings_goal.dart';
 
 /// Création et modification d'un objectif. En modification, seuls les champs changés sont envoyés.
+/// Valeurs proposées à l'ouverture d'un NOUVEL objectif (ex. « Créer un objectif » depuis le simulateur).
+class GoalDraft {
+  const GoalDraft({this.name, this.target, this.deadline});
+
+  final String? name;
+  final String? target;
+  final DateTime? deadline;
+}
+
 class GoalFormScreen extends ConsumerStatefulWidget {
-  const GoalFormScreen({super.key, this.existing});
+  const GoalFormScreen({super.key, this.existing, this.draft});
 
   final SavingsGoal? existing;
+  final GoalDraft? draft;
 
   @override
   ConsumerState<GoalFormScreen> createState() => _GoalFormScreenState();
@@ -48,6 +58,14 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       _description.text = goal.description ?? '';
       _priority = goal.priority;
       final deadline = goal.deadline;
+      _deadline = deadline == null ? null : DateTime(deadline.year, deadline.month, deadline.day);
+      return;
+    }
+    final draft = widget.draft;
+    if (draft != null) {
+      _name.text = draft.name ?? '';
+      _target.text = (draft.target ?? '').replaceFirst(RegExp(r'\.0+$'), '');
+      final deadline = draft.deadline;
       _deadline = deadline == null ? null : DateTime(deadline.year, deadline.month, deadline.day);
     }
   }

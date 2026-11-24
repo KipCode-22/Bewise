@@ -26,11 +26,24 @@ import 'delete_transaction.dart';
 /// Création : une clé d'idempotence est générée UNE fois à l'ouverture et réutilisée à chaque essai.
 /// Si le réseau coupe après l'envoi, un nouvel appui sur « Enregistrer » ne crée donc pas de doublon.
 /// Modification : seuls les champs réellement changés sont envoyés (PATCH).
+/// Valeurs proposées à l'ouverture d'un NOUVEAU formulaire (ex. depuis le simulateur). Rien n'est envoyé tant que
+/// l'utilisateur n'a pas appuyé sur « Enregistrer ».
+class TransactionDraft {
+  const TransactionDraft({required this.type, this.amount, this.description, this.category, this.date});
+
+  final FlowType type;
+  final String? amount;
+  final String? description;
+  final CategoryRef? category;
+  final DateTime? date;
+}
+
 class TransactionFormScreen extends ConsumerStatefulWidget {
-  const TransactionFormScreen({super.key, required this.type, this.existing});
+  const TransactionFormScreen({super.key, required this.type, this.existing, this.draft});
 
   final FlowType type;
   final Transaction? existing;
+  final TransactionDraft? draft;
 
   @override
   ConsumerState<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -70,6 +83,17 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       _date = DateTime(tx.occurredOn.year, tx.occurredOn.month, tx.occurredOn.day);
       _payment = tx.paymentMethod;
       _expected = tx.isExpected;
+      return;
+    }
+    final draft = widget.draft;
+    if (draft != null) {
+      _amount.text = (draft.amount ?? '').replaceFirst(RegExp(r'\.0+$'), '');
+      _description.text = draft.description ?? '';
+      _categoryId = draft.category?.id;
+      _categoryCode = draft.category?.code;
+      _categoryName = draft.category?.name;
+      final date = draft.date;
+      if (date != null && !date.isAfter(today())) _date = DateTime(date.year, date.month, date.day);
     }
   }
 
