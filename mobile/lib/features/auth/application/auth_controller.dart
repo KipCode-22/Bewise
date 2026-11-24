@@ -36,9 +36,9 @@ class AuthController extends AsyncNotifier<SessionUser?> {
     }
   }
 
-  Future<void> login(String email, String password) async {
+  Future<void> login(String email, String password, {String? otp}) async {
     final api = ref.read(authApiProvider);
-    final tokens = await api.login(email.trim(), password);
+    final tokens = await api.login(email.trim(), password, otp: otp);
     await ref.read(tokenStorageProvider).save(
           accessToken: tokens.accessToken,
           refreshToken: tokens.refreshToken,

@@ -9,6 +9,8 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+    # Code de l'application d'authentification, demandé seulement si la double authentification est activée.
+    otp: str | None = Field(default=None, max_length=12)
 
 
 class RefreshRequest(BaseModel):
@@ -33,3 +35,19 @@ class TokenResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class TwoFactorStatus(BaseModel):
+    enabled: bool
+    required: bool  # obligatoire pour ce compte (administrateur, si la configuration l'exige)
+
+
+class TwoFactorSetup(BaseModel):
+    """Clé à saisir dans l'application d'authentification (ou le lien otpauth:// à ouvrir / scanner)."""
+
+    secret: str
+    otpauth_uri: str
+
+
+class TwoFactorCode(BaseModel):
+    code: str = Field(min_length=6, max_length=12)

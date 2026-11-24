@@ -31,6 +31,7 @@ import '../../features/more/presentation/more_screen.dart';
 import '../../features/profile/application/profile_controller.dart';
 import '../../features/simulator/presentation/simulator_screen.dart';
 import '../../features/profile/presentation/onboarding_screen.dart';
+import '../../features/security/presentation/two_factor_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/recurring/data/recurring_charge.dart';
@@ -57,6 +58,7 @@ abstract final class Routes {
   static const forecasts = '/forecasts';
   static const more = '/more';
   static const moreProfile = '/more/profile';
+  static const moreSecurity = '/more/profile/security';
   static const moreWallets = '/more/wallets';
   static const moreCategories = '/more/categories';
   static const moreRecurring = '/more/recurring';
@@ -140,7 +142,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: Routes.more,
               builder: (context, state) => const MoreScreen(),
               routes: [
-                GoRoute(path: 'profile', builder: (context, state) => const ProfileScreen()),
+                GoRoute(
+                  path: 'profile',
+                  builder: (context, state) => const ProfileScreen(),
+                  routes: [GoRoute(path: 'security', builder: (context, state) => const TwoFactorScreen())],
+                ),
                 GoRoute(path: 'categories', builder: (context, state) => const CategoriesScreen()),
                 GoRoute(
                   path: 'wallets',

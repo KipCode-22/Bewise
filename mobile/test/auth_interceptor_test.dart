@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bewise/core/network/api_client.dart';
+import 'package:bewise/core/network/api_exception.dart';
 import 'package:bewise/core/storage/token_storage.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,5 +124,37 @@ void main() {
     await dio.post<Map<String, dynamic>>('/auth/login', data: {'email': 'a', 'password': 'b'});
 
     expect(adapter.requests.single.headers.containsKey('Authorization'), isFalse);
+  });
+
+  test('les routes de connexion partent sans jeton, la double authentification avec', () async {
+    final storage = InMemoryTokenStorage(access: 'tok', refresh: 'r1');
+    final adapter = ScriptedAdapter((options) => jsonBody({'enabled': false, 'required': false}, 200));
+    final dio = buildApiClient(baseUrl: 'http://test/api/v1', storage: storage, onSessionExpired: () {}, adapter: adapter);
+
+    await dio.post<void>('/auth/login', data: {'email': 'a@b.c', 'password': 'x'});
+    await dio.get<void>('/auth/2fa');
+    expect(adapter.requests[0].headers['Authorization'], isNull);
+    expect(adapter.requests[1].headers['Authorization'], 'Bearer tok');
+  });
+
+  test('le code et le délai d\'une réponse 429 sont lus', () async {
+    final storage = InMemoryTokenStorage();
+    final adapter = ScriptedAdapter((options) => ResponseBody.fromString(
+          jsonEncode({'detail': 'Trop de tentatives.', 'code': 'TOO_MANY_ATTEMPTS'}),
+          429,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+            'retry-after': ['840'],
+          },
+        ));
+    final dio = buildApiClient(baseUrl: 'http://test/api/v1', storage: storage, onSessionExpired: () {}, adapter: adapter);
+    try {
+      await guardApi(() => dio.post<void>('/auth/login', data: {}));
+      fail('429 attendu');
+    } on ApiException catch (e) {
+      expect(e.statusCode, 429);
+      expect(e.code, 'TOO_MANY_ATTEMPTS');
+      expect(e.retryAfter, const Duration(seconds: 840));
+    }
   });
 }

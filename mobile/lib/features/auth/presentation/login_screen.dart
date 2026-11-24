@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/auth_scaffold.dart';
 import '../../../shared/widgets/error_banner.dart';
 import '../../../shared/widgets/primary_button.dart';
+import '../../security/presentation/otp_field.dart';
 import '../application/auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -24,7 +25,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _otp = TextEditingController();
   bool _obscure = true;
+
+  /// Le mot de passe est bon et le compte a la double authentification : on demande maintenant le code.
+  bool _needsOtp = false;
   bool _loading = false;
   String? _error;
 
@@ -32,6 +37,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _otp.dispose();
     super.dispose();
   }
 
@@ -44,9 +50,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     try {
-      await ref.read(authControllerProvider.notifier).login(_email.text, _password.text);
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(_email.text, _password.text, otp: _needsOtp ? _otp.text.trim() : null);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = t.apiError(e));
+      if (!mounted) return;
+      if (e.code == 'OTP_REQUIRED') {
+        setState(() => _needsOtp = true); // pas une erreur : l'étape suivante
+        return;
+      }
+      setState(() {
+        _error = t.apiError(e);
+        if (e.code == 'OTP_INVALID') _otp.clear();
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -68,41 +84,58 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
-                AppTextField(
-                  controller: _email,
-                  label: t.email,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return t.emailRequired;
-                    return isValidEmail(v) ? null : t.emailInvalid;
-                  },
-                ),
-                const SizedBox(height: 14),
-                AppTextField(
-                  controller: _password,
-                  label: t.password,
-                  obscureText: _obscure,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  onSubmitted: (_) => _submit(),
-                  validator: (v) => (v == null || v.isEmpty) ? t.passwordRequired : null,
-                  suffix: IconButton(
-                    tooltip: _obscure ? t.showPassword : t.hidePassword,
-                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    onPressed: () => setState(() => _obscure = !_obscure),
+                if (_needsOtp) ...[
+                  Text(t.otpHelp, style: Theme.of(context).textTheme.bodyMedium),
+                  const SizedBox(height: 14),
+                  OtpField(controller: _otp, onSubmitted: (_) => _submit()),
+                  const SizedBox(height: 16),
+                  PrimaryButton(label: t.verify, loading: _loading, onPressed: _submit),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _needsOtp = false;
+                      _error = null;
+                      _otp.clear();
+                      _password.clear();
+                    }),
+                    child: Text(t.otpCancel),
                   ),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => context.go(Routes.forgotPassword),
-                    child: Text(t.forgotPasswordLink),
+                ] else ...[
+                  AppTextField(
+                    controller: _email,
+                    label: t.email,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return t.emailRequired;
+                      return isValidEmail(v) ? null : t.emailInvalid;
+                    },
                   ),
-                ),
-                const SizedBox(height: 8),
-                PrimaryButton(label: t.signIn, loading: _loading, onPressed: _submit),
+                  const SizedBox(height: 14),
+                  AppTextField(
+                    controller: _password,
+                    label: t.password,
+                    obscureText: _obscure,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    onSubmitted: (_) => _submit(),
+                    validator: (v) => (v == null || v.isEmpty) ? t.passwordRequired : null,
+                    suffix: IconButton(
+                      tooltip: _obscure ? t.showPassword : t.hidePassword,
+                      icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => context.go(Routes.forgotPassword),
+                      child: Text(t.forgotPasswordLink),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  PrimaryButton(label: t.signIn, loading: _loading, onPressed: _submit),
+                ],
               ],
             ),
           ),

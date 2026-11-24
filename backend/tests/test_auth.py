@@ -48,17 +48,27 @@ def test_me_requires_a_valid_token(client) -> None:
     assert client.get(f"{API}/users/me", headers=auth_header("n-importe-quoi")).status_code == 401
 
 
-def test_refresh_rotates_token_and_detects_reuse(client) -> None:
+def test_refresh_rotates_token_and_detects_reuse(client, session_factory) -> None:
     tokens = register_and_login(client)
     first = client.post(f"{API}/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
     assert first.status_code == 200
     new_tokens = first.json()
     assert new_tokens["refresh_token"] != tokens["refresh_token"]
 
-    # L'ancien jeton rejoué est refusé...
+    # Rejoué tout de suite (le téléphone réessaie après une coupure réseau) : refusé, sans couper les sessions.
     replay = client.post(f"{API}/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
     assert replay.status_code == 401
-    # ...et, par précaution, le jeton légitime est révoqué lui aussi.
+    # Rejoué bien plus tard : il a peut-être été volé, toutes les sessions sont coupées, y compris la légitime.
+    from datetime import timedelta
+
+    from app.modules.auth.models import RefreshToken
+
+    with session_factory() as db:
+        for row in db.query(RefreshToken).filter(RefreshToken.revoked_at.is_not(None)):
+            row.revoked_at = row.revoked_at - timedelta(minutes=5)
+        db.commit()
+    replay = client.post(f"{API}/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+    assert replay.status_code == 401
     legit = client.post(f"{API}/auth/refresh", json={"refresh_token": new_tokens["refresh_token"]})
     assert legit.status_code == 401
 

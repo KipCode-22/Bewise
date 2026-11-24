@@ -115,3 +115,8 @@ Voir `docs/etape-10.md`. Migration `0009` à appliquer (`docker compose exec api
 ## Étape 11 : espace d'administration
 
 Voir `docs/etape-11.md`. Migration `0010` à appliquer (`docker compose exec api alembic upgrade head`).
+
+## Étape 12 : renforcement de la sécurité
+
+Voir `docs/etape-12.md`. Migration `0011` à appliquer (`docker compose exec api alembic upgrade head`). Nouvelles
+variables facultatives dans `.env.example` (`ADMIN_2FA_REQUIRED`, `SMTP_*`). Police Sora désormais embarquée.

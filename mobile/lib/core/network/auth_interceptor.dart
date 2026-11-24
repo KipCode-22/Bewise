@@ -20,7 +20,8 @@ class AuthInterceptor extends QueuedInterceptor {
   final Dio plainDio;
   final void Function() onSessionExpired;
 
-  static bool _isAuthEndpoint(String path) => path.startsWith('/auth/');
+  /// Routes de connexion (sans jeton d'accès). Les routes /auth/2fa concernent l'utilisateur connecté : elles en ont un.
+  static bool _isAuthEndpoint(String path) => path.startsWith('/auth/') && !path.startsWith('/auth/2fa');
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {

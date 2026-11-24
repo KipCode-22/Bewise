@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/error_banner.dart';
@@ -11,6 +13,7 @@ import '../../../shared/widgets/picker_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../dashboard/application/dashboard_providers.dart';
+import '../../security/application/two_factor_providers.dart';
 import 'income_questions.dart';
 import '../application/profile_controller.dart';
 
@@ -88,6 +91,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final locale = Localizations.localeOf(context);
     final user = ref.watch(authControllerProvider).value;
     final profile = ref.watch(profileControllerProvider).value;
+    final twoFactor = ref.watch(twoFactorStatusProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -140,6 +144,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   icon: Icons.payments_outlined,
                   onTap: () => showIncomeQuestionsSheet(context),
                 ),
+                const SizedBox(height: 16),
+                PickerField(
+                  label: t.twoFactorTitle,
+                  value: switch (twoFactor) {
+                    null => null,
+                    final s => s.enabled ? t.twoFactorOn : t.twoFactorOff,
+                  },
+                  icon: Icons.shield_outlined,
+                  onTap: () => context.push(Routes.moreSecurity),
+                ),
                 const SizedBox(height: 28),
                 _ReadOnlyRow(label: t.accountEmail, value: user?.email ?? '—'),
                 Divider(height: 1, color: scheme.outline),
@@ -169,7 +183,9 @@ class _ReadOnlyRow extends StatelessWidget {
           Expanded(
             child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ),
-          Flexible(child: Text(value, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Text(value, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis),
+          ),
         ],
       ),
     );

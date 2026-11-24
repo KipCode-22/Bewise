@@ -43,10 +43,11 @@ Légende : ✅ fait · 🚧 en cours · ⏳ à faire · 🔁 décidé pour plus 
 | Paramètres généraux (§7.2) | étape 11 | ✅ |
 | Journal d'activité des administrateurs (§7.2) | serveur : étape 1 ; mobile : étape 11 | ✅ |
 | Confidentialité : pas d'accès libre aux données financières privées (§7.3) | étape 11 | ✅ |
-| Limitation des tentatives de connexion (§8) | étape 12 | ⏳ |
-| Vrai envoi d'emails (mot de passe oublié) (§3.1) | étape 12 | ⏳ |
-| Double authentification des administrateurs | étape 12 | ⏳ |
-| Polices embarquées (usage hors ligne de l'interface) | étape 12 | ⏳ |
+| Limitation des tentatives de connexion (§8) | étape 12 | ✅ |
+| Vrai envoi d'emails (mot de passe oublié) (§3.1) | étape 12 | ✅ |
+| Double authentification des administrateurs | étape 12 | ✅ |
+| Polices embarquées (usage hors ligne de l'interface) | étape 12 | ✅ |
+| Tolérance de 30 s au renouvellement de session (pas de déconnexion générale sur une coupure réseau) | étape 12 | ✅ |
 
 ## Décidé pour plus tard
 | Sujet | Décision |

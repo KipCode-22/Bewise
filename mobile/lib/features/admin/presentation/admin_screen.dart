@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/flow_type.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -16,10 +18,10 @@ import '../data/admin_api.dart';
 import '../data/admin_models.dart';
 
 BoxDecoration _card(ColorScheme scheme) => BoxDecoration(
-      color: scheme.surface,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: scheme.outline),
-    );
+  color: scheme.surface,
+  borderRadius: BorderRadius.circular(20),
+  border: Border.all(color: scheme.outline),
+);
 
 void _snack(BuildContext context, String text) {
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -105,6 +107,24 @@ class _Page extends StatelessWidget {
 
 Widget _loadingOrError<T>(BuildContext context, AsyncValue<T> async, VoidCallback retry) {
   final t = AppStrings.of(context);
+  final error = async.error;
+  if (error is ApiException && error.code == 'ADMIN_2FA_REQUIRED') {
+    // Le serveur exige la double authentification des administrateurs : on explique et on y mène.
+    return Column(
+      children: [
+        Text(t.admin2faRequired, textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () async {
+            await context.push(Routes.moreSecurity);
+            retry(); // au retour, on réessaie : l'accès est ouvert si la protection vient d'être activée
+          },
+          icon: const Icon(Icons.shield_outlined),
+          label: Text(t.admin2faAction),
+        ),
+      ],
+    );
+  }
   if (async.hasError) {
     return Column(
       children: [
@@ -114,7 +134,10 @@ Widget _loadingOrError<T>(BuildContext context, AsyncValue<T> async, VoidCallbac
       ],
     );
   }
-  return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+  return const Padding(
+    padding: EdgeInsets.all(32),
+    child: Center(child: CircularProgressIndicator()),
+  );
 }
 
 // ------------------------------------------------------------------------------------------------- Vue globale
@@ -165,7 +188,10 @@ class _Overview extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('$value', style: theme.textTheme.headlineSmall),
-                          Text(t.statLabel(code), style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                          Text(
+                            t.statLabel(code),
+                            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
                         ],
                       ),
                     ),
@@ -180,21 +206,31 @@ class _Overview extends ConsumerWidget {
       final maxCount = stats.signupsByMonth.fold<int>(0, (m, e) => e.$2 > m ? e.$2 : m);
       for (final (month, count) in stats.signupsByMonth) {
         final parts = month.split('-');
-        final label = MaterialLocalizations.of(context).formatMonthYear(DateTime(int.parse(parts[0]), int.parse(parts[1])));
+        final label = MaterialLocalizations.of(context)
+            .formatMonthYear(DateTime(int.parse(parts[0]), int.parse(parts[1])));
         children.add(
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(
               children: [
-                SizedBox(width: 110, child: Text(label, style: theme.textTheme.bodySmall, overflow: TextOverflow.ellipsis)),
+                SizedBox(
+                  width: 110,
+                  child: Text(label, style: theme.textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+                ),
                 Expanded(
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: maxCount == 0 ? 0.0 : (count / maxCount).clamp(0.02, 1.0),
-                    child: Container(height: 8, decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(4))),
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(4)),
+                    ),
                   ),
                 ),
-                SizedBox(width: 36, child: Text('$count', textAlign: TextAlign.end, style: theme.textTheme.bodySmall)),
+                SizedBox(
+                  width: 36,
+                  child: Text('$count', textAlign: TextAlign.end, style: theme.textTheme.bodySmall),
+                ),
               ],
             ),
           ),
@@ -289,7 +325,9 @@ class _UsersState extends ConsumerState<_Users> with AutomaticKeepAliveClientMix
               Text(t.supportCounts(info.transactions, info.goals, info.debts, info.recurringCharges)),
               if (info.firstActivity != null && info.lastActivity != null) ...[
                 const SizedBox(height: 6),
-                Text(t.supportActivity(formatDate(info.firstActivity!, locale), formatDate(info.lastActivity!, locale))),
+                Text(
+                  t.supportActivity(formatDate(info.firstActivity!, locale), formatDate(info.lastActivity!, locale)),
+                ),
               ],
             ],
           ),
@@ -341,7 +379,9 @@ class _UsersState extends ConsumerState<_Users> with AutomaticKeepAliveClientMix
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(user.email, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis)),
+                    Expanded(
+                      child: Text(user.email, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis),
+                    ),
                     if (user.isAdmin)
                       Padding(
                         padding: const EdgeInsets.only(left: 6),
@@ -350,7 +390,10 @@ class _UsersState extends ConsumerState<_Users> with AutomaticKeepAliveClientMix
                     if (!user.isActive)
                       Padding(
                         padding: const EdgeInsets.only(left: 6, right: 8),
-                        child: Text(t.userSuspendedBadge, style: theme.textTheme.labelSmall?.copyWith(color: scheme.error)),
+                        child: Text(
+                          t.userSuspendedBadge,
+                          style: theme.textTheme.labelSmall?.copyWith(color: scheme.error),
+                        ),
                       ),
                   ],
                 ),
@@ -511,9 +554,8 @@ class _Categories extends ConsumerWidget {
                   ? null
                   : Text(t.inactiveBadge, style: theme.textTheme.bodySmall?.copyWith(color: scheme.error)),
               trailing: PopupMenuButton<String>(
-                onSelected: (choice) => choice == 'rename'
-                    ? _edit(context, ref, existing: category)
-                    : _toggle(context, ref, category),
+                onSelected: (choice) =>
+                    choice == 'rename' ? _edit(context, ref, existing: category) : _toggle(context, ref, category),
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 'rename', child: Text(t.rename)),
                   PopupMenuItem(value: 'toggle', child: Text(category.isActive ? t.deactivate : t.reactivate)),
@@ -642,7 +684,10 @@ class _SettingsState extends ConsumerState<_Settings> {
             control = Switch(value: item.value == true, onChanged: (value) => _save(item.key, value));
           case 'language':
             control = SegmentedButton<String>(
-              segments: const [ButtonSegment(value: 'fr', label: Text('FR')), ButtonSegment(value: 'en', label: Text('EN'))],
+              segments: const [
+                ButtonSegment(value: 'fr', label: Text('FR')),
+                ButtonSegment(value: 'en', label: Text('EN')),
+              ],
               selected: {item.value as String},
               showSelectedIcon: false,
               onSelectionChanged: (selection) => _save(item.key, selection.first),
@@ -710,7 +755,10 @@ class _AuditState extends ConsumerState<_Audit> {
     'ADMIN_CATEGORY_UPDATED',
     'LOGIN_SUCCESS',
     'LOGIN_FAILED',
+    'LOGIN_RATE_LIMITED',
     'REFRESH_REUSE_DETECTED',
+    'TWO_FACTOR_ENABLED',
+    'TWO_FACTOR_DISABLED',
   ];
   String? _action;
 
@@ -729,7 +777,8 @@ class _AuditState extends ConsumerState<_Audit> {
         isExpanded: true,
         items: [
           DropdownMenuItem<String?>(value: null, child: Text(t.auditFilterAll)),
-          for (final action in _actions) DropdownMenuItem<String?>(value: action, child: Text(t.auditActionLabel(action))),
+          for (final action in _actions)
+            DropdownMenuItem<String?>(value: action, child: Text(t.auditActionLabel(action))),
         ],
         onChanged: (value) => setState(() => _action = value),
       ),

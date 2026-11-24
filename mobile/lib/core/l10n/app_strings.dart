@@ -92,8 +92,22 @@ class AppStrings {
       );
   String get errGeneric => _t('Une erreur est survenue. Réessayez.', 'Something went wrong. Please try again.');
 
+  String tooManyAttempts(Duration? wait) {
+    final minutes = wait == null ? null : (wait.inSeconds / 60).ceil();
+    return minutes == null
+        ? _t('Trop de tentatives. Réessayez dans quelques minutes.', 'Too many attempts. Try again in a few minutes.')
+        : _t(
+            'Trop de tentatives. Réessayez dans $minutes min.',
+            'Too many attempts. Try again in $minutes min.',
+          );
+  }
+
+  String get errOtpInvalid => _t('Code de vérification incorrect.', 'Incorrect verification code.');
+
   String apiError(ApiException e) {
     if (e.isNetwork) return errNetwork;
+    if (e.statusCode == 429) return tooManyAttempts(e.retryAfter);
+    if (e.code == 'OTP_INVALID') return errOtpInvalid;
     switch (e.statusCode) {
       case 400:
         return errInvalidReset;
@@ -1853,6 +1867,16 @@ class AppStrings {
         return _t('Accès support à un compte', 'Support access to an account');
       case 'ADMIN_SETTINGS_UPDATED':
         return _t('Paramètres généraux modifiés', 'General settings changed');
+      case 'LOGIN_RATE_LIMITED':
+        return _t('Connexion bloquée (trop de tentatives)', 'Sign-in blocked (too many attempts)');
+      case 'REFRESH_REUSE_GRACE':
+        return _t('Session renouvelée deux fois de suite', 'Session refreshed twice in a row');
+      case 'PASSWORD_RESET_THROTTLED':
+        return _t('Mot de passe oublié : limite atteinte', 'Password reset: limit reached');
+      case 'TWO_FACTOR_ENABLED':
+        return _t('Double authentification activée', 'Two-step verification turned on');
+      case 'TWO_FACTOR_DISABLED':
+        return _t('Double authentification désactivée', 'Two-step verification turned off');
       default:
         return code;
     }
@@ -1863,4 +1887,55 @@ class AppStrings {
   String auditOn(String email) => _t('sur $email', 'on $email');
   String auditReason(String reason) => _t('Motif : $reason', 'Reason: $reason');
   String get auditEmpty => _t('Aucune entrée.', 'No entries.');
+
+  // Connexion avec code (étape 12)
+  String get otpLabel => _t('Code de vérification', 'Verification code');
+  String get otpHelp => _t(
+        'Ouvrez votre application d\'authentification et saisissez le code à 6 chiffres affiché pour beWise.',
+        'Open your authenticator app and enter the 6-digit code shown for beWise.',
+      );
+  String get otpRequired => _t('Saisissez les 6 chiffres', 'Enter the 6 digits');
+  String get verify => _t('Vérifier', 'Verify');
+  String get otpCancel => _t('Utiliser un autre compte', 'Use another account');
+
+  // Double authentification
+  String get twoFactorTitle => _t('Double authentification', 'Two-step verification');
+  String get twoFactorOn => _t('Activée', 'On');
+  String get twoFactorOff => _t('Désactivée', 'Off');
+  String get twoFactorIntro => _t(
+        'En plus de votre mot de passe, un code à 6 chiffres qui change toutes les 30 secondes vous sera demandé à la connexion. '
+            'Même si quelqu\'un découvre votre mot de passe, il ne pourra pas entrer sans votre téléphone.',
+        'Besides your password, you\'ll be asked for a 6-digit code that changes every 30 seconds. '
+            'Even if someone learns your password, they can\'t sign in without your phone.',
+      );
+  String get twoFactorRequiredNote => _t(
+        'Obligatoire pour les administrateurs : l\'administration reste fermée tant qu\'elle n\'est pas activée.',
+        'Required for administrators: the admin area stays closed until it is on.',
+      );
+  String get twoFactorStart => _t('Configurer', 'Set up');
+  String get twoFactorStep1 => _t(
+        '1. Installez une application d\'authentification (Google Authenticator, Microsoft Authenticator, FreeOTP...).',
+        '1. Install an authenticator app (Google Authenticator, Microsoft Authenticator, FreeOTP...).',
+      );
+  String get twoFactorStep2 => _t(
+        '2. Dans l\'application, ajoutez un compte « avec une clé de configuration » et saisissez celle-ci (type : basé sur le temps) :',
+        '2. In the app, add an account "with a setup key" and enter this one (type: time-based):',
+      );
+  String get twoFactorStep3 => _t('3. Saisissez le code affiché pour confirmer.', '3. Enter the code shown to confirm.');
+  String get copyKey => _t('Copier la clé', 'Copy key');
+  String get copied => _t('Copié', 'Copied');
+  String get twoFactorEnable => _t('Activer', 'Turn on');
+  String get twoFactorDisable => _t('Désactiver', 'Turn off');
+  String get twoFactorDisableHelp => _t(
+        'Pour désactiver, saisissez un code de votre application : un voleur de session ne peut pas retirer la protection.',
+        'To turn it off, enter a code from your app: someone who stole your session can\'t remove the protection.',
+      );
+  String get twoFactorEnabledMsg => _t('Double authentification activée', 'Two-step verification is on');
+  String get twoFactorDisabledMsg => _t('Double authentification désactivée', 'Two-step verification is off');
+  String get twoFactorLoadError => _t('Impossible de charger ce réglage.', "Couldn't load this setting.");
+  String get admin2faRequired => _t(
+        'Pour protéger les comptes, l\'administration exige la double authentification sur votre compte.',
+        'To protect accounts, the admin area requires two-step verification on your account.',
+      );
+  String get admin2faAction => _t('Activer la double authentification', 'Turn on two-step verification');
 }

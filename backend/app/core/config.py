@@ -22,6 +22,26 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 30
     password_reset_expire_minutes: int = 30
 
+    # Limitation des tentatives (étape 12) : au-delà, le serveur répond 429 « trop de tentatives ».
+    login_max_failures_per_account: int = 5
+    login_max_failures_per_ip: int = 20
+    login_window_minutes: int = 15
+    password_reset_max_per_hour: int = 3
+    # Renouvellement de session : un ancien refresh token rejoué moins de N secondes après sa rotation est refusé
+    # SANS couper toutes les sessions (nouvelle tentative réseau après un délai dépassé).
+    refresh_reuse_grace_seconds: int = 30
+
+    # Double authentification obligatoire pour les administrateurs (à activer en production : ADMIN_2FA_REQUIRED=true).
+    admin_2fa_required: bool = False
+
+    # Envoi d'emails (mot de passe oublié). Sans SMTP_HOST, les messages sont écrits dans les logs (développement).
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "beWise <no-reply@bewise.local>"
+    smtp_starttls: bool = True
+
     # Valeurs par défaut d'un nouveau profil.
     default_currency: str = "XAF"
     default_language: str = "fr"

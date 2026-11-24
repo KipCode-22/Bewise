@@ -4,8 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Active la police de marque (Sora, téléchargée au premier lancement).
-/// Les tests la désactivent : ils ne doivent pas dépendre du réseau.
+/// Active la police de marque (Sora, embarquée dans assets/google_fonts : aucun téléchargement).
+/// Les tests la désactivent pour aller plus vite ; fonts_test.dart vérifie qu'elle est bien embarquée.
 final brandFontsProvider = Provider<bool>((ref) => true);
 
 /// Couleur du bandeau d'en-tête de la marque (vert profond, plus sombre en mode nuit).

@@ -24,6 +24,7 @@ import 'package:bewise/features/income/data/income_api.dart';
 import 'package:bewise/features/income/data/income_insights.dart';
 import 'package:bewise/features/goals/data/savings_goal.dart';
 import 'package:bewise/features/recurring/data/recurring_api.dart';
+import 'package:bewise/features/security/data/two_factor_api.dart';
 import 'package:bewise/features/simulator/data/simulation.dart';
 import 'package:bewise/features/simulator/data/simulator_api.dart';
 import 'package:bewise/features/recurring/data/recurring_charge.dart';
@@ -37,18 +38,25 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FakeAuthApi implements AuthApi {
-  FakeAuthApi({this.loginError, this.role = 'USER'});
+  FakeAuthApi({this.loginError, this.role = 'USER', this.otpCode});
 
   ApiException? loginError;
   final String role;
+
+  /// Si défini, le compte a la double authentification : ce code est attendu.
+  final String? otpCode;
+  final List<String?> otps = [];
   int loginCalls = 0;
   int registerCalls = 0;
   int logoutCalls = 0;
 
   @override
-  Future<TokenPair> login(String email, String password) async {
+  Future<TokenPair> login(String email, String password, {String? otp}) async {
     loginCalls++;
+    otps.add(otp);
     if (loginError != null) throw loginError!;
+    if (otpCode != null && otp == null) throw const ApiException(statusCode: 401, code: 'OTP_REQUIRED');
+    if (otpCode != null && otp != otpCode) throw const ApiException(statusCode: 401, code: 'OTP_INVALID');
     return const TokenPair(accessToken: 'access', refreshToken: 'refresh');
   }
 
@@ -1205,6 +1213,43 @@ class FakeIncomeApi implements IncomeApi {
 }
 
 
+/// Fausse double authentification : le « bon » code est toujours 123456.
+class FakeTwoFactorApi implements TwoFactorApi {
+  FakeTwoFactorApi({this.enabled = false, this.required = false});
+
+  bool enabled;
+  bool required;
+  int setupCalls = 0;
+  final List<String> codes = [];
+
+  TwoFactorStatus get _status => TwoFactorStatus(enabled: enabled, required: required);
+
+  @override
+  Future<TwoFactorStatus> status() async => _status;
+
+  @override
+  Future<TwoFactorSetup> setup() async {
+    setupCalls++;
+    return const TwoFactorSetup(secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/beWise:alice');
+  }
+
+  @override
+  Future<TwoFactorStatus> enable(String code) async {
+    codes.add(code);
+    if (code != '123456') throw const ApiException(statusCode: 422, code: 'OTP_INVALID');
+    enabled = true;
+    return _status;
+  }
+
+  @override
+  Future<TwoFactorStatus> disable(String code) async {
+    codes.add(code);
+    if (code != '123456') throw const ApiException(statusCode: 422, code: 'OTP_INVALID');
+    enabled = false;
+    return _status;
+  }
+}
+
 /// Faux espace d'administration : des comptes, des statistiques, le journal, des paramètres. Aucune donnée financière.
 class FakeAdminApi implements AdminApi {
   FakeAdminApi() {
@@ -1216,6 +1261,9 @@ class FakeAdminApi implements AdminApi {
   }
 
   late List<AdminUser> accounts;
+
+  /// Si défini, la vue globale échoue avec cette erreur (ex. double authentification exigée).
+  ApiException? statsError;
   final List<(String, bool)> statusChanges = [];
   final List<(String, String)> supportRequests = [];
   final List<Map<String, Object?>> settingsUpdates = [];
@@ -1230,7 +1278,12 @@ class FakeAdminApi implements AdminApi {
   };
 
   @override
-  Future<AdminStats> stats() async => AdminStats.fromJson({
+  Future<AdminStats> stats() async {
+    if (statsError != null) throw statsError!;
+    return _stats();
+  }
+
+  AdminStats _stats() => AdminStats.fromJson({
         'users_total': 3,
         'users_active': 2,
         'users_suspended': 1,
@@ -1405,6 +1458,7 @@ Widget buildTestApp({
   AnalysisApi? analysis,
   IncomeApi? income,
   AdminApi? admin,
+  TwoFactorApi? twoFactor,
 }) {
   return ProviderScope(
     overrides: [
@@ -1424,6 +1478,7 @@ Widget buildTestApp({
       analysisApiProvider.overrideWithValue(analysis ?? FakeAnalysisApi()),
       incomeApiProvider.overrideWithValue(income ?? FakeIncomeApi()),
       adminApiProvider.overrideWithValue(admin ?? FakeAdminApi()),
+      twoFactorApiProvider.overrideWithValue(twoFactor ?? FakeTwoFactorApi()),
       tokenStorageProvider.overrideWithValue(storage ?? InMemoryTokenStorage()),
       appLocaleProvider.overrideWithValue(const Locale('fr')),
       brandFontsProvider.overrideWithValue(false),

@@ -6,7 +6,8 @@ from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.email import ConsoleEmailSender, EmailSender
+from app.core.config import settings
+from app.core.email import ConsoleEmailSender, EmailSender, SmtpEmailSender
 from app.core.exceptions import AppError
 from app.core.security import decode_access_token
 from app.db.session import get_db
@@ -16,7 +17,8 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_email_sender() -> EmailSender:
-    return ConsoleEmailSender()
+    # Un vrai serveur SMTP s'il est configuré (production), sinon les logs (développement).
+    return SmtpEmailSender(settings) if settings.smtp_host else ConsoleEmailSender()
 
 
 def get_current_user(
@@ -48,4 +50,15 @@ def require_roles(*allowed: UserRole):
     return checker
 
 
-require_admin = require_roles(UserRole.ADMIN)
+_admin_role = require_roles(UserRole.ADMIN)
+
+
+def require_admin(user: User = Depends(_admin_role)) -> User:
+    """ADMIN, et double authentification activée si la configuration l'exige (ADMIN_2FA_REQUIRED=true)."""
+    if settings.admin_2fa_required and not user.totp_enabled:
+        raise AppError(
+            403,
+            "Activez la double authentification pour accéder à l'administration.",
+            code="ADMIN_2FA_REQUIRED",
+        )
+    return user

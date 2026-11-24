@@ -7,7 +7,8 @@ import 'auth_models.dart';
 
 /// Contrat des appels d'authentification (une interface : on peut la remplacer dans les tests).
 abstract class AuthApi {
-  Future<TokenPair> login(String email, String password);
+  /// [otp] : code de l'application d'authentification, seulement si le serveur l'a demandé (OTP_REQUIRED).
+  Future<TokenPair> login(String email, String password, {String? otp});
   Future<void> register(String email, String password);
   Future<void> forgotPassword(String email);
   Future<void> resetPassword(String token, String newPassword);
@@ -21,10 +22,10 @@ class HttpAuthApi implements AuthApi {
   final Dio _dio;
 
   @override
-  Future<TokenPair> login(String email, String password) => guardApi(() async {
+  Future<TokenPair> login(String email, String password, {String? otp}) => guardApi(() async {
         final response = await _dio.post<Map<String, dynamic>>(
           '/auth/login',
-          data: {'email': email, 'password': password},
+          data: {'email': email, 'password': password, 'otp': ?otp},
         );
         return TokenPair.fromJson(response.data!);
       });
