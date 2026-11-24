@@ -24,6 +24,7 @@ import '../../features/goals/data/savings_goal.dart';
 import '../../features/goals/presentation/goal_detail_screen.dart';
 import '../../features/goals/presentation/goal_form_screen.dart';
 import '../../features/goals/presentation/goals_screen.dart';
+import '../../features/guide/presentation/guide_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/income/presentation/income_screen.dart';
 import '../../features/more/presentation/coming_soon_screen.dart';
@@ -67,6 +68,7 @@ abstract final class Routes {
   static const moreDebts = '/more/debts';
   static const moreAnalysis = '/more/analysis';
   static const moreForecasts = '/more/forecasts';
+  static const moreGuide = '/more/guide';
   static const moreIncome = '/more/income';
   static const moreDebtStrategy = '/more/debts/strategy';
   static const moreSimulator = '/more/simulator';
@@ -188,6 +190,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
                 GoRoute(path: 'simulator', builder: (context, state) => const SimulatorScreen()),
                 GoRoute(path: 'forecasts', builder: (context, state) => const ForecastsScreen()),
+                GoRoute(path: 'guide', builder: (context, state) => const GuideScreen()),
                 GoRoute(path: 'analysis', builder: (context, state) => const AnalysisScreen()),
                 GoRoute(path: 'income', builder: (context, state) => const IncomeScreen()),
                 GoRoute(

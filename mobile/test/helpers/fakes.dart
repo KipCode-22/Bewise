@@ -1279,7 +1279,7 @@ class FakeTwoFactorApi implements TwoFactorApi {
 class FakeAdminApi implements AdminApi {
   FakeAdminApi() {
     accounts = [
-      AdminUser(id: 'u-1', email: 'alice@example.com', role: 'USER', isActive: true, createdAt: DateTime(2026, 9, 1), lastLoginAt: DateTime(2026, 11, 20)),
+      AdminUser(id: 'u-1', email: 'alice@example.com', role: 'USER', isActive: true, createdAt: DateTime(2026, 9, 1), lastLoginAt: DateTime(2026, 11, 20), lastSeenAt: DateTime.now()),
       AdminUser(id: 'u-2', email: 'bob@example.com', role: 'USER', isActive: false, createdAt: DateTime(2026, 10, 1)),
       AdminUser(id: 'u-3', email: 'admin@example.com', role: 'ADMIN', isActive: true, createdAt: DateTime(2026, 8, 1)),
     ];
@@ -1323,6 +1323,16 @@ class FakeAdminApi implements AdminApi {
         'recurring_active': 5,
         'signups_by_month': [
           for (var m = 6; m <= 11; m++) {'month': '2026-${m.toString().padLeft(2, '0')}', 'count': m - 5},
+        ],
+        'online_now': 7,
+        'active_24h': 15,
+        'active_7d': 31,
+        'active_sessions': 44,
+        'two_factor_enabled': 1,
+        'security_24h': {'login_failed': 9, 'login_blocked': 2, 'password_resets': 3, 'password_changed': 1},
+        'situations': [
+          {'situation': 'STUDENT', 'count': 2},
+          {'situation': 'NONE', 'count': 1},
         ],
       });
 

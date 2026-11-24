@@ -1785,12 +1785,42 @@ class AppStrings {
         return _t('Objectifs actifs', 'Active goals');
       case 'debts_open':
         return _t('Dettes et créances', 'Debts and loans');
+      case 'active_24h':
+        return _t('Actifs (24 h)', 'Active (24 h)');
+      case 'active_7d':
+        return _t('Actifs (7 j)', 'Active (7 d)');
+      case 'active_sessions':
+        return _t('Appareils connectés', 'Signed-in devices');
+      case 'login_failed':
+        return _t('Échecs de connexion', 'Failed sign-ins');
+      case 'login_blocked':
+        return _t('Connexions bloquées', 'Blocked sign-ins');
+      case 'password_resets':
+        return _t('Codes « mot de passe oublié »', '"Forgot password" codes');
+      case 'password_changed':
+        return _t('Mots de passe changés', 'Passwords changed');
+      case 'two_factor_enabled':
+        return _t('Double authentification', 'Two-step verification');
       default:
         return _t('Charges récurrentes', 'Recurring bills');
     }
   }
 
   String get signupsTitle => _t('Inscriptions par mois', 'Sign-ups per month');
+  String get onlineNowTitle => _t('Connectés maintenant', 'Online now');
+  String get onlineNowHelp =>
+      _t('Comptes actifs dans l\'application ces 5 dernières minutes', 'Accounts active in the app in the last 5 minutes');
+  String get adminAccountsTitle => _t('Inscriptions et comptes', 'Sign-ups and accounts');
+  String get adminUsageTitle => _t('Utilisation', 'Usage');
+  String get adminSecurityTitle => _t('Sécurité (dernières 24 h)', 'Security (last 24 h)');
+  String get adminSituationsTitle => _t('Situation des utilisateurs', 'Users\' situation');
+  String get situationNotSet => _t('Pas encore renseignée', 'Not set yet');
+  String get adminOnlineHelp => _t(
+        'Tirez vers le bas pour actualiser. « Actif » = a utilisé l\'application (pas seulement ouvert une session).',
+        'Pull down to refresh. "Active" = used the app (not just signed in).',
+      );
+  String get onlineBadge => _t('En ligne', 'Online');
+  String lastSeen(String date) => _t('Dernière activité : $date', 'Last active: $date');
   String get usersSearchHint => _t('Rechercher un email', 'Search an email');
   String get userSuspendedBadge => _t('Suspendu', 'Suspended');
   String get adminBadge => _t('Admin', 'Admin');
@@ -1981,4 +2011,11 @@ class AppStrings {
     if (e.code == 'INVALID_CODE') return errInvalidReset;
     return e.statusCode == 422 ? errInvalidData : errGeneric;
   }
+
+  // Guide d'utilisation
+  String get guideTitle => _t("Guide d'utilisation", 'User guide');
+  String get guideIntro => _t(
+        "Touchez une rubrique pour voir comment elle fonctionne. Vous pouvez revenir ici à tout moment depuis « Plus ».",
+        'Tap a topic to see how it works. You can come back here anytime from "More".',
+      );
 }

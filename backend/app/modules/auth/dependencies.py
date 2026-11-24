@@ -1,11 +1,13 @@
 """Dépendances FastAPI de sécurité : qui est l'utilisateur ? a-t-il le droit ?"""
 import uuid
+from datetime import timedelta
 
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.clock import as_utc, utcnow
 from app.core.config import settings
 from app.core.email import ConsoleEmailSender, EmailSender, SmtpEmailSender, smtp_ready
 from app.core.exceptions import AppError
@@ -38,7 +40,20 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None or not user.is_active:
         raise AppError(401, "Jeton invalide ou expiré.")
+    _touch_last_seen(db, user)
     return user
+
+
+LAST_SEEN_PRECISION = timedelta(minutes=1)
+
+
+def _touch_last_seen(db: Session, user: User) -> None:
+    """Note l'activité du compte (pour « utilisateurs en ligne »). Au plus une écriture par minute et par compte :
+    l'application fait plusieurs requêtes à chaque écran, inutile d'écrire en base à chaque fois."""
+    now = utcnow()
+    if user.last_seen_at is None or now - as_utc(user.last_seen_at) >= LAST_SEEN_PRECISION:
+        user.last_seen_at = now
+        db.commit()
 
 
 def require_roles(*allowed: UserRole):

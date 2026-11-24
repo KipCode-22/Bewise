@@ -156,50 +156,80 @@ class _Overview extends ConsumerWidget {
     if (stats == null) {
       children.add(_loadingOrError(context, async, () => ref.invalidate(adminStatsProvider)));
     } else {
-      final tiles = [
-        ('users_total', stats.usersTotal),
-        ('users_active', stats.usersActive),
-        ('users_suspended', stats.usersSuspended),
-        ('admins', stats.admins),
-        ('new_users_30d', stats.newUsers30d),
-        ('active_users_30d', stats.activeUsers30d),
-        ('onboarding_completed', stats.onboardingCompleted),
-        ('transactions_total', stats.transactionsTotal),
-        ('transactions_30d', stats.transactions30d),
-        ('goals_active', stats.goalsActive),
-        ('debts_open', stats.debtsOpen),
-        ('recurring_active', stats.recurringActive),
-      ];
+      // Activité : le nombre de personnes qui utilisent l'application en ce moment, en premier.
       children
+        ..add(_OnlineCard(count: stats.onlineNow))
+        ..add(const SizedBox(height: 12))
         ..add(
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = (constraints.maxWidth - 12) / 2;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final (code, value) in tiles)
-                    Container(
-                      width: width,
-                      padding: const EdgeInsets.all(14),
-                      decoration: _card(scheme),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('$value', style: theme.textTheme.headlineSmall),
-                          Text(
-                            t.statLabel(code),
-                            style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              );
-            },
+          _TileGrid(
+            tiles: [
+              ('active_24h', stats.active24h),
+              ('active_7d', stats.active7d),
+              ('active_users_30d', stats.activeUsers30d),
+              ('active_sessions', stats.activeSessions),
+            ],
           ),
         )
+        ..add(const SizedBox(height: 20))
+        ..add(Text(t.adminAccountsTitle, style: theme.textTheme.titleSmall))
+        ..add(const SizedBox(height: 8))
+        ..add(
+          _TileGrid(
+            tiles: [
+              ('users_total', stats.usersTotal),
+              ('users_active', stats.usersActive),
+              ('users_suspended', stats.usersSuspended),
+              ('admins', stats.admins),
+              ('new_users_30d', stats.newUsers30d),
+              ('onboarding_completed', stats.onboardingCompleted),
+            ],
+          ),
+        )
+        ..add(const SizedBox(height: 20))
+        ..add(Text(t.adminUsageTitle, style: theme.textTheme.titleSmall))
+        ..add(const SizedBox(height: 8))
+        ..add(
+          _TileGrid(
+            tiles: [
+              ('transactions_total', stats.transactionsTotal),
+              ('transactions_30d', stats.transactions30d),
+              ('goals_active', stats.goalsActive),
+              ('debts_open', stats.debtsOpen),
+              ('recurring_active', stats.recurringActive),
+            ],
+          ),
+        )
+        ..add(const SizedBox(height: 20))
+        ..add(Text(t.adminSecurityTitle, style: theme.textTheme.titleSmall))
+        ..add(const SizedBox(height: 8))
+        ..add(
+          _TileGrid(
+            tiles: [
+              ('login_failed', stats.security24h['login_failed'] ?? 0),
+              ('login_blocked', stats.security24h['login_blocked'] ?? 0),
+              ('password_resets', stats.security24h['password_resets'] ?? 0),
+              ('password_changed', stats.security24h['password_changed'] ?? 0),
+              ('two_factor_enabled', stats.twoFactorEnabled),
+            ],
+          ),
+        );
+      if (stats.situations.isNotEmpty) {
+        children
+          ..add(const SizedBox(height: 20))
+          ..add(Text(t.adminSituationsTitle, style: theme.textTheme.titleSmall))
+          ..add(const SizedBox(height: 8));
+        final total = stats.situations.fold<int>(0, (sum, e) => sum + e.$2);
+        for (final (code, count) in stats.situations) {
+          children.add(
+            _BarRow(
+              label: code == 'NONE' ? t.situationNotSet : t.situationLabel(code),
+              value: count,
+              fraction: total == 0 ? 0 : count / total,
+            ),
+          );
+        }
+      }
+      children
         ..add(const SizedBox(height: 16))
         ..add(Text(t.signupsTitle, style: theme.textTheme.titleSmall))
         ..add(const SizedBox(height: 8));
@@ -208,34 +238,11 @@ class _Overview extends ConsumerWidget {
         final parts = month.split('-');
         final label = MaterialLocalizations.of(context)
             .formatMonthYear(DateTime(int.parse(parts[0]), int.parse(parts[1])));
-        children.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 110,
-                  child: Text(label, style: theme.textTheme.bodySmall, overflow: TextOverflow.ellipsis),
-                ),
-                Expanded(
-                  child: FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: maxCount == 0 ? 0.0 : (count / maxCount).clamp(0.02, 1.0),
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(4)),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 36,
-                  child: Text('$count', textAlign: TextAlign.end, style: theme.textTheme.bodySmall),
-                ),
-              ],
-            ),
-          ),
-        );
+        children.add(_BarRow(label: label, value: count, fraction: maxCount == 0 ? 0 : count / maxCount));
       }
+      children
+        ..add(const SizedBox(height: 16))
+        ..add(Text(t.adminOnlineHelp, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)));
     }
     return _Page(
       onRefresh: () async {
@@ -245,6 +252,123 @@ class _Overview extends ConsumerWidget {
         } catch (_) {}
       },
       children: children,
+    );
+  }
+}
+
+/// « Connectés maintenant » : mis en avant, avec un point vert.
+class _OnlineCard extends StatelessWidget {
+  const _OnlineCard({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(color: count > 0 ? Colors.green : scheme.outline, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.onlineNowTitle, style: theme.textTheme.titleSmall?.copyWith(color: scheme.onPrimaryContainer)),
+                Text(t.onlineNowHelp, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text('$count', style: theme.textTheme.headlineMedium?.copyWith(color: scheme.onPrimaryContainer)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Grille de nombres, deux par ligne.
+class _TileGrid extends StatelessWidget {
+  const _TileGrid({required this.tiles});
+
+  final List<(String, int)> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - 12) / 2;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final (code, value) in tiles)
+              Container(
+                width: width,
+                padding: const EdgeInsets.all(14),
+                decoration: _card(scheme),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$value', style: theme.textTheme.headlineSmall),
+                    Text(t.statLabel(code), style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Une ligne de barre horizontale : libellé, barre proportionnelle, nombre.
+class _BarRow extends StatelessWidget {
+  const _BarRow({required this.label, required this.value, required this.fraction});
+
+  final String label;
+  final int value;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(label, style: theme.textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+          ),
+          Expanded(
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: fraction <= 0 ? 0.0 : fraction.clamp(0.02, 1.0),
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 36,
+            child: Text('$value', textAlign: TextAlign.end, style: theme.textTheme.bodySmall),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -397,6 +521,23 @@ class _UsersState extends ConsumerState<_Users> with AutomaticKeepAliveClientMix
                       ),
                   ],
                 ),
+                if (user.isOnline(DateTime.now()))
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(t.onlineBadge, style: theme.textTheme.bodySmall?.copyWith(color: Colors.green.shade700)),
+                    ],
+                  )
+                else if (user.lastSeenAt != null)
+                  Text(
+                    t.lastSeen(formatDate(user.lastSeenAt!, locale)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
                 Text(
                   user.lastLoginAt == null ? t.neverLoggedIn : t.lastLogin(formatDate(user.lastLoginAt!, locale)),
                   style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),

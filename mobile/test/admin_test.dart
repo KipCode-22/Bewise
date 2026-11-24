@@ -65,6 +65,26 @@ void main() {
     expect(find.text('120'), findsOneWidget); // opérations : un nombre, jamais un montant
   });
 
+  testWidgets('vue globale : utilisateurs connectés maintenant, activité, sécurité, situations', (tester) async {
+    await _openAdmin(tester);
+    expect(find.text('Connectés maintenant'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('Actifs (24 h)'), findsOneWidget);
+    expect(find.text('Appareils connectés'), findsOneWidget);
+    expect(find.text('44'), findsOneWidget);
+    expect(find.text('Sécurité (dernières 24 h)'), findsOneWidget);
+    expect(find.text('Échecs de connexion'), findsOneWidget);
+    expect(find.text('Situation des utilisateurs'), findsOneWidget);
+    expect(find.text('Étudiant(e)'), findsOneWidget);
+    expect(find.text('Pas encore renseignée'), findsOneWidget);
+  });
+
+  testWidgets('utilisateurs : qui est en ligne', (tester) async {
+    await _openAdmin(tester);
+    await _tab(tester, 'Utilisateurs');
+    expect(find.text('En ligne'), findsOneWidget); // alice
+  });
+
   testWidgets('suspendre un compte demande confirmation', (tester) async {
     final admin = FakeAdminApi();
     await _openAdmin(tester, admin: admin);

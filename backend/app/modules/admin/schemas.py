@@ -20,10 +20,23 @@ class AdminUserRead(BaseModel):
     is_active: bool
     created_at: datetime
     last_login_at: datetime | None
+    last_seen_at: datetime | None = None  # dernière activité dans l'application
 
 
 class SignupsMonth(BaseModel):
     month: str  # "2026-11"
+    count: int
+
+
+class SecurityCounts(BaseModel):
+    login_failed: int
+    login_blocked: int  # tentatives bloquées (trop d'échecs)
+    password_resets: int  # demandes de code « mot de passe oublié »
+    password_changed: int  # changements et réinitialisations réussis
+
+
+class SituationCount(BaseModel):
+    situation: str  # STUDENT, EMPLOYEE... ou NONE (configuration pas terminée)
     count: int
 
 
@@ -43,6 +56,15 @@ class AdminStats(BaseModel):
     debts_open: int
     recurring_active: int
     signups_by_month: list[SignupsMonth]
+    # Activité (dernière requête dans l'application)
+    online_now: int  # actifs dans les 5 dernières minutes
+    active_24h: int
+    active_7d: int
+    active_sessions: int  # appareils connectés (sessions non expirées, non révoquées)
+    # Sécurité
+    two_factor_enabled: int
+    security_24h: SecurityCounts
+    situations: list[SituationCount]
 
 
 class SupportAccessRequest(BaseModel):

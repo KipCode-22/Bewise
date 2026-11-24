@@ -68,7 +68,12 @@ class MoreScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(name, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(
+                              name,
+                              style: theme.textTheme.titleMedium,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             Text(
                               user.email,
                               maxLines: 1,
@@ -144,6 +149,16 @@ class MoreScreen extends ConsumerWidget {
                       icon: Icons.calculate_outlined,
                       label: t.simulator,
                       onTap: () => context.push(Routes.moreSimulator),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _Group(
+                  children: [
+                    _MoreTile(
+                      icon: Icons.menu_book_outlined,
+                      label: t.guideTitle,
+                      onTap: () => context.push(Routes.moreGuide),
                     ),
                   ],
                 ),
@@ -241,7 +256,9 @@ class _MoreTile extends StatelessWidget {
           children: [
             Icon(icon, color: color ?? scheme.primary),
             const SizedBox(width: 16),
-            Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(color: tint))),
+            Expanded(
+              child: Text(label, style: theme.textTheme.titleSmall?.copyWith(color: tint)),
+            ),
             if (soon)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

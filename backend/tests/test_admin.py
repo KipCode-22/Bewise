@@ -54,7 +54,7 @@ def test_search_users_with_last_login(client, seed, session_factory) -> None:
     found = client.get(f"{ADMIN}/users", params={"q": "ALI"}, headers=admin).json()
     assert [u["email"] for u in found] == ["alice@example.com"]
     assert found[0]["last_login_at"] is not None
-    assert set(found[0]) == {"id", "email", "role", "is_active", "created_at", "last_login_at"}  # rien de financier
+    assert set(found[0]) == {"id", "email", "role", "is_active", "created_at", "last_login_at", "last_seen_at"}  # rien de financier
     admins = client.get(f"{ADMIN}/users", params={"role": "ADMIN"}, headers=admin).json()
     assert [u["email"] for u in admins] == ["admin@example.com"]
 
@@ -153,3 +153,42 @@ def test_settings_are_validated_logged_and_applied(client, seed, session_factory
     )
     alerts = client.get(f"{API}/alerts", params={"as_of": TODAY.isoformat()}, headers=newcomer).json()
     assert "CHARGE_DUE_SOON" in [a["type"] for a in alerts]
+
+
+def test_activity_and_security_statistics(client, seed, session_factory) -> None:
+    """« Utilisateurs connectés » : une requête dans les 5 dernières minutes. Rien de financier."""
+    from app.modules.users.models import User
+
+    alice = user_headers(client, "alice@example.com")
+    user_headers(client, "bob@example.com")
+    client.get(f"{API}/profile/me", headers=alice)  # alice utilise l'application
+    login(client, "bob@example.com", "mauvais-mot-de-passe")
+    client.patch(f"{API}/profile/me", json={"situation": "STUDENT"}, headers=alice)
+    with session_factory() as db:  # bob a utilisé l'application il y a 3 jours
+        bob = db.query(User).filter(User.email == "bob@example.com").one()
+        bob.last_seen_at = datetime.now(timezone.utc) - timedelta(days=3)
+        db.commit()
+    admin = admin_headers(client, session_factory)
+
+    stats = client.get(f"{ADMIN}/stats", headers=admin).json()
+    assert stats["online_now"] == 2  # alice + l'administrateur
+    assert stats["active_24h"] == 2 and stats["active_7d"] == 3
+    assert stats["active_sessions"] == 3  # une session ouverte par compte
+    assert stats["two_factor_enabled"] == 0
+    assert stats["security_24h"]["login_failed"] == 1
+    assert {s["situation"]: s["count"] for s in stats["situations"]} == {"STUDENT": 1, "NONE": 2}
+
+    users = {u["email"]: u for u in client.get(f"{ADMIN}/users", headers=admin).json()}
+    assert users["alice@example.com"]["last_seen_at"] is not None
+
+
+def test_last_seen_is_written_at_most_once_a_minute(client, seed, session_factory) -> None:
+    from app.modules.users.models import User
+
+    headers = user_headers(client)
+    client.get(f"{API}/profile/me", headers=headers)
+    with session_factory() as db:
+        first = db.query(User).one().last_seen_at
+    client.get(f"{API}/profile/me", headers=headers)
+    with session_factory() as db:
+        assert db.query(User).one().last_seen_at == first

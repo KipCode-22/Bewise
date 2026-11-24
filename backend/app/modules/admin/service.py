@@ -12,14 +12,17 @@ from app.modules.admin.schemas import (
     AdminStats,
     AdminUserRead,
     AuditLogRead,
+    SecurityCounts,
     SettingRead,
     SignupsMonth,
+    SituationCount,
     SupportCounts,
     SupportInfo,
 )
 from app.modules.audit import service as audit
 from app.modules.audit.models import AuditLog
 from app.modules.auth import repository as auth_repo
+from app.modules.auth.models import RefreshToken
 from app.modules.debts.models import Debt
 from app.modules.goals.models import GoalStatus, SavingsGoal
 from app.modules.profiles.models import UserProfile
@@ -82,6 +85,7 @@ def _admin_user(user: User, last_login: datetime | None) -> AdminUserRead:
         is_active=user.is_active,
         created_at=user.created_at,
         last_login_at=last_login,
+        last_seen_at=user.last_seen_at,
     )
 
 
@@ -157,7 +161,42 @@ def stats(db: Session) -> AdminStats:
             ),
         ),
         signups_by_month=months,
+        online_now=_count(db, select(func.count(User.id)).where(User.last_seen_at >= now - ONLINE_WINDOW)),
+        active_24h=_count(db, select(func.count(User.id)).where(User.last_seen_at >= now - timedelta(hours=24))),
+        active_7d=_count(db, select(func.count(User.id)).where(User.last_seen_at >= now - timedelta(days=7))),
+        active_sessions=_count(
+            db,
+            select(func.count(RefreshToken.id)).where(RefreshToken.revoked_at.is_(None), RefreshToken.expires_at > now),
+        ),
+        two_factor_enabled=_count(db, select(func.count(User.id)).where(User.totp_enabled.is_(True))),
+        security_24h=SecurityCounts(
+            login_failed=_actions_since(db, audit.LOGIN_FAILED, now - timedelta(hours=24)),
+            login_blocked=_actions_since(db, audit.LOGIN_RATE_LIMITED, now - timedelta(hours=24)),
+            password_resets=_actions_since(db, audit.PASSWORD_RESET_REQUESTED, now - timedelta(hours=24)),
+            password_changed=_actions_since(db, audit.PASSWORD_RESET_COMPLETED, now - timedelta(hours=24))
+            + _actions_since(db, audit.PASSWORD_CHANGED, now - timedelta(hours=24)),
+        ),
+        situations=_situations(db),
     )
+
+
+ONLINE_WINDOW = timedelta(minutes=5)
+
+
+def _actions_since(db: Session, action: str, since: datetime) -> int:
+    return _count(db, select(func.count(AuditLog.id)).where(AuditLog.action == action, AuditLog.created_at >= since))
+
+
+def _situations(db: Session) -> list[SituationCount]:
+    """Répartition des comptes par situation (un compte sans profil terminé compte dans NONE)."""
+    rows = db.execute(
+        select(UserProfile.situation, func.count(User.id))
+        .select_from(User)
+        .outerjoin(UserProfile, UserProfile.user_id == User.id)
+        .group_by(UserProfile.situation)
+    ).all()
+    counts = [SituationCount(situation=s.value if s else "NONE", count=int(c)) for s, c in rows]
+    return sorted(counts, key=lambda item: -item.count)
 
 
 def support_access(db: Session, actor: User, user_id: uuid.UUID, reason: str, ip: str | None) -> SupportInfo:
