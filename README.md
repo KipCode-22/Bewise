@@ -95,3 +95,7 @@ Voir `docs/etape-7a.md`. Aucune migration. Le cahier des charges est dans `docs/
 ## Étape 7B : simulateur de décision financière (mobile)
 
 Voir `docs/etape-7b.md`. Aucune nouvelle dépendance Flutter (backend de l'étape 7A requis, sans migration).
+
+## Étape 8A : prévisions (serveur)
+
+Voir `docs/etape-8a.md`. Aucune migration. Suivi de toutes les exigences du cahier : `docs/feuille-de-route.md`.
