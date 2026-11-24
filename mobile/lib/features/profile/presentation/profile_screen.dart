@@ -146,6 +146,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
                 PickerField(
+                  label: t.passwordSetting,
+                  value: '••••••••',
+                  icon: Icons.lock_outline_rounded,
+                  onTap: () => context.push(Routes.morePassword),
+                ),
+                const SizedBox(height: 16),
+                PickerField(
                   label: t.twoFactorTitle,
                   value: switch (twoFactor) {
                     null => null,

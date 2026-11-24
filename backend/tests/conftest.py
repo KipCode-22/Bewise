@@ -16,9 +16,13 @@ class FakeEmailSender:
 
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
+        self.changed: list[str] = []  # emails « votre mot de passe a été modifié »
 
     def send_password_reset(self, to_email: str, token: str) -> None:
         self.sent.append((to_email, token))
+
+    def send_password_changed(self, to_email: str) -> None:
+        self.changed.append(to_email)
 
 
 @pytest.fixture

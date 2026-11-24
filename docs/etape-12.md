@@ -138,3 +138,29 @@ téléphone ; et sans serveur SMTP configuré, il n'arrivait par aucun email (il
 **Tests** : 338 côté serveur (5 nouveaux dans `test_auth.py`, 1 dans `test_hardening.py`), 169 côté mobile
 (`test/password_reset_test.dart`). Parcours réel vérifié sur PostgreSQL : demande → code lu dans les logs → mauvais
 code refusé → bon code accepté → l'ancien mot de passe est refusé, le nouveau fonctionne.
+
+## Ajout : changer son mot de passe en étant connecté, avec email de confirmation
+**Profil > Mot de passe** (route `/more/profile/password`). Deux façons de prouver qu'on est le titulaire du compte
+(quelqu'un qui emprunte un téléphone déverrouillé ne doit pas pouvoir changer le mot de passe) :
+1. le **mot de passe actuel** ;
+2. s'il est oublié : « Recevoir un code par email » → un **code à 6 chiffres** est envoyé à l'adresse du compte
+   (même mécanisme et mêmes protections que « Mot de passe oublié » : 5 erreurs l'annulent, 3 demandes par heure).
+
+Après le changement :
+- **ce téléphone reste connecté** (le serveur renvoie de nouveaux jetons), les **autres appareils sont déconnectés** ;
+- un **email « Votre mot de passe a été modifié »** est envoyé au titulaire du compte, avec la marche à suivre si ce
+  n'est pas lui. Cet email part aussi après une réinitialisation par « Mot de passe oublié ».
+
+Serveur :
+- `POST /users/me/password` `{current_password | code, new_password}` → nouveaux jetons ;
+- `POST /users/me/password/code` → envoie le code à l'adresse du compte ;
+- mauvais mot de passe actuel : `400 WRONG_PASSWORD`, journalisé (`PASSWORD_CHANGE_FAILED`) ; après 5 erreurs en
+  15 minutes : `429` ;
+- succès journalisé (`PASSWORD_CHANGED`). Aucune migration.
+
+**Emails** : ils ne partent réellement que si `SMTP_HOST` est configuré (voir plus haut, exemple Gmail) ; sinon ils
+sont écrits dans les logs du serveur. Vérifié avec un serveur SMTP local de test : les 3 emails (2 confirmations et
+1 code) sont bien arrivés à la bonne adresse.
+
+**Tests** : 344 côté serveur (6 nouveaux : `tests/test_change_password.py`), 171 côté mobile
+(`test/change_password_test.dart`).

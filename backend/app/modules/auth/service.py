@@ -286,13 +286,12 @@ def forgot_password(db: Session, email: str, email_sender: EmailSender, ip: str 
     # Réponse identique que le compte existe ou non (voir le router).
 
 
-def reset_password(db: Session, email: str, code: str, new_password: str, ip: str | None) -> None:
-    """Vérifie le code de CE compte. 5 erreurs annulent le code : impossible de deviner parmi le million possible."""
-    user = users_repo.get_by_email(db, normalize_email(email))
+def _consume_reset_code(db: Session, user: User | None, code: str, ip: str | None) -> bool:
+    """Vrai si `code` est le code en cours de ce compte (il est alors marqué utilisé). Un mauvais code est compté :
+    5 erreurs l'annulent, impossible de deviner parmi le million de possibilités. L'appelant fait le commit."""
     row = auth_repo.latest_pending_reset(db, user.id) if user is not None and user.is_active else None
     if row is None or as_utc(row.expires_at) <= utcnow():
-        raise AppError(400, INVALID_RESET)
-
+        return False
     cleaned = "".join(ch for ch in code if ch.isdigit())
     if not hmac.compare_digest(_reset_code_hash(row.id, cleaned), row.token_hash):
         audit.record(db, audit.PASSWORD_RESET_FAILED, target_user_id=user.id, ip=ip)
@@ -306,14 +305,86 @@ def reset_password(db: Session, email: str, code: str, new_password: str, ip: st
         )
         if failures >= RESET_CODE_MAX_ATTEMPTS:
             row.used_at = utcnow()  # code annulé : il faudra en demander un nouveau
+        return False
+    row.used_at = utcnow()
+    return True
+
+
+def _notify_password_changed(email_sender: EmailSender, user: User) -> None:
+    # Après le commit : si quelqu'un d'autre a changé le mot de passe, le titulaire du compte est prévenu.
+    email_sender.send_password_changed(user.email)
+
+
+def reset_password(
+    db: Session, email: str, code: str, new_password: str, ip: str | None, email_sender: EmailSender
+) -> None:
+    """Mot de passe oublié (sans être connecté) : email + code à 6 chiffres reçu par email."""
+    user = users_repo.get_by_email(db, normalize_email(email))
+    if not _consume_reset_code(db, user, code, ip):
         db.commit()
         raise AppError(400, INVALID_RESET)
 
     user.password_hash = hash_password(new_password)
-    row.used_at = utcnow()
     auth_repo.revoke_all_refresh_tokens(db, user.id)  # on déconnecte tous les appareils
     audit.record(db, audit.PASSWORD_RESET_COMPLETED, actor_id=user.id, target_user_id=user.id, ip=ip)
     db.commit()
+    _notify_password_changed(email_sender, user)
+
+
+WRONG_PASSWORD = "Mot de passe actuel incorrect."
+PASSWORD_CHANGE_NEEDS_PROOF = "Indiquez votre mot de passe actuel ou le code reçu par email."
+
+
+def request_password_code(db: Session, user: User, email_sender: EmailSender, ip: str | None) -> None:
+    """Utilisateur connecté qui ne se souvient plus de son mot de passe actuel : code envoyé à SON adresse."""
+    forgot_password(db, user.email, email_sender, ip)
+
+
+def change_password(
+    db: Session,
+    user: User,
+    new_password: str,
+    ip: str | None,
+    email_sender: EmailSender,
+    *,
+    current_password: str | None = None,
+    code: str | None = None,
+) -> TokenResponse:
+    """Changer son mot de passe en étant connecté. Il faut prouver qu'on est le titulaire du compte (mot de passe
+    actuel, ou code reçu par email) : quelqu'un qui emprunte un téléphone déverrouillé ne peut pas le changer.
+
+    Toutes les autres sessions sont coupées ; ce téléphone reçoit de nouveaux jetons et reste connecté.
+    Un email prévient le titulaire du compte."""
+    if not current_password and not code:
+        raise AppError(422, PASSWORD_CHANGE_NEEDS_PROOF)
+
+    window = utcnow() - timedelta(minutes=settings.login_window_minutes)
+    recent_failures = db.scalar(
+        select(func.count(AuditLog.id)).where(
+            AuditLog.action == audit.PASSWORD_CHANGE_FAILED,
+            AuditLog.target_user_id == user.id,
+            AuditLog.created_at >= window,
+        )
+    )
+    if recent_failures >= settings.login_max_failures_per_account:
+        raise AppError(429, TOO_MANY_ATTEMPTS, code="TOO_MANY_ATTEMPTS", headers={"Retry-After": "900"})
+
+    if current_password:
+        if not verify_password(current_password, user.password_hash):
+            audit.record(db, audit.PASSWORD_CHANGE_FAILED, actor_id=user.id, target_user_id=user.id, ip=ip)
+            db.commit()
+            raise AppError(400, WRONG_PASSWORD, code="WRONG_PASSWORD")
+    elif not _consume_reset_code(db, user, code or "", ip):
+        db.commit()
+        raise AppError(400, INVALID_RESET, code="INVALID_CODE")
+
+    user.password_hash = hash_password(new_password)
+    auth_repo.revoke_all_refresh_tokens(db, user.id)
+    tokens = _issue_tokens(db, user)
+    audit.record(db, audit.PASSWORD_CHANGED, actor_id=user.id, target_user_id=user.id, ip=ip)
+    db.commit()
+    _notify_password_changed(email_sender, user)
+    return tokens
 
 
 def create_admin(db: Session, email: str, password: str) -> User:

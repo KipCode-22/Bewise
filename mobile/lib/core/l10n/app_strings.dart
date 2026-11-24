@@ -1879,6 +1879,10 @@ class AppStrings {
         return _t('Connexion bloquée (trop de tentatives)', 'Sign-in blocked (too many attempts)');
       case 'REFRESH_REUSE_GRACE':
         return _t('Session renouvelée deux fois de suite', 'Session refreshed twice in a row');
+      case 'PASSWORD_CHANGED':
+        return _t('Mot de passe modifié', 'Password changed');
+      case 'PASSWORD_CHANGE_FAILED':
+        return _t('Mot de passe actuel incorrect', 'Wrong current password');
       case 'PASSWORD_RESET_FAILED':
         return _t('Mauvais code de réinitialisation', 'Wrong reset code');
       case 'PASSWORD_RESET_THROTTLED':
@@ -1948,4 +1952,33 @@ class AppStrings {
         'To protect accounts, the admin area requires two-step verification on your account.',
       );
   String get admin2faAction => _t('Activer la double authentification', 'Turn on two-step verification');
+
+  // Changer son mot de passe (connecté)
+  String get passwordSetting => _t('Mot de passe', 'Password');
+  String get changePasswordTitle => _t('Changer le mot de passe', 'Change password');
+  String get changePasswordIntro => _t(
+        'Vos autres appareils seront déconnectés, et un email de confirmation sera envoyé à votre adresse.',
+        'Your other devices will be signed out, and a confirmation email will be sent to your address.',
+      );
+  String get currentPassword => _t('Mot de passe actuel', 'Current password');
+  String get forgotCurrentPassword =>
+      _t('Mot de passe actuel oublié ? Recevoir un code par email', 'Forgot your current password? Get a code by email');
+  String codeSentTo(String email) => _t(
+        'Un code à 6 chiffres a été envoyé à $email (valable 30 minutes, pensez aux courriers indésirables).',
+        'A 6-digit code was sent to $email (valid for 30 minutes, check your spam folder too).',
+      );
+  String get resendCodeShort => _t('Renvoyer le code', 'Resend the code');
+  String get useCurrentPassword => _t('Utiliser mon mot de passe actuel', 'Use my current password');
+  String get passwordChanged => _t(
+        'Mot de passe modifié. Un email de confirmation vous a été envoyé.',
+        'Password changed. A confirmation email has been sent to you.',
+      );
+  String get errWrongCurrentPassword => _t('Mot de passe actuel incorrect.', 'Incorrect current password.');
+  String changePasswordError(ApiException e) {
+    if (e.isNetwork) return errNetwork;
+    if (e.statusCode == 429) return tooManyAttempts(e.retryAfter);
+    if (e.code == 'WRONG_PASSWORD') return errWrongCurrentPassword;
+    if (e.code == 'INVALID_CODE') return errInvalidReset;
+    return e.statusCode == 422 ? errInvalidData : errGeneric;
+  }
 }

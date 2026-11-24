@@ -39,12 +39,17 @@ class AuthController extends AsyncNotifier<SessionUser?> {
   Future<void> login(String email, String password, {String? otp}) async {
     final api = ref.read(authApiProvider);
     final tokens = await api.login(email.trim(), password, otp: otp);
-    await ref.read(tokenStorageProvider).save(
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-        );
+    await ref.read(tokenStorageProvider).save(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken);
     final user = await api.me();
     state = AsyncData<SessionUser?>(user);
+  }
+
+  /// Changer son mot de passe en restant connecté : le serveur coupe les autres sessions et donne de nouveaux jetons.
+  Future<void> changePassword({String? currentPassword, String? code, required String newPassword}) async {
+    final tokens = await ref
+        .read(authApiProvider)
+        .changePassword(currentPassword: currentPassword, code: code, newPassword: newPassword);
+    await ref.read(tokenStorageProvider).save(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken);
   }
 
   Future<void> register(String email, String password) async {

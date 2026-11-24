@@ -58,9 +58,12 @@ def forgot_password(
 
 @router.post("/reset-password", response_model=MessageResponse)
 def reset_password(
-    payload: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)
+    payload: ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    email_sender: EmailSender = Depends(get_email_sender),
 ) -> MessageResponse:
-    service.reset_password(db, payload.email, payload.code, payload.new_password, client_ip(request))
+    service.reset_password(db, payload.email, payload.code, payload.new_password, client_ip(request), email_sender)
     return MessageResponse(message="Mot de passe mis à jour. Veuillez vous reconnecter.")
 
 

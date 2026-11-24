@@ -69,6 +69,24 @@ class FakeAuthApi implements AuthApi {
   @override
   Future<void> forgotPassword(String email) async {}
 
+  /// Mot de passe actuel du compte de test.
+  static const currentPassword = 'Motdepasse123';
+  int codeRequests = 0;
+  final List<(String?, String?, String)> passwordChanges = [];
+
+  @override
+  Future<TokenPair> changePassword({String? currentPassword, String? code, required String newPassword}) async {
+    if (currentPassword != null && currentPassword != FakeAuthApi.currentPassword) {
+      throw const ApiException(statusCode: 400, code: 'WRONG_PASSWORD');
+    }
+    if (code != null && code != resetCode) throw const ApiException(statusCode: 400, code: 'INVALID_CODE');
+    passwordChanges.add((currentPassword, code, newPassword));
+    return const TokenPair(accessToken: 'access-2', refreshToken: 'refresh-2');
+  }
+
+  @override
+  Future<void> requestPasswordCode() async => codeRequests++;
+
   /// Le « bon » code de réinitialisation, dans les tests.
   static const resetCode = '482915';
   final List<(String, String)> resets = [];

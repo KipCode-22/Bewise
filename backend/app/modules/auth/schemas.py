@@ -27,6 +27,14 @@ class ResetPasswordRequest(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+class ChangePasswordRequest(BaseModel):
+    """Une preuve suffit : le mot de passe actuel, OU le code à 6 chiffres reçu par email."""
+
+    current_password: str | None = None
+    code: str | None = Field(default=None, min_length=6, max_length=12)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
