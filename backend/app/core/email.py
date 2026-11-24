@@ -79,26 +79,58 @@ def password_changed_message(sender: str, to_email: str) -> EmailMessage:
     return message
 
 
+DEFAULT_FROM = "beWise <no-reply@bewise.local>"
+
+
+def smtp_password(config) -> str:
+    """Gmail affiche le mot de passe d'application par groupes (« abcd efgh ijkl mnop ») : on retire les espaces."""
+    password = config.smtp_password or ""
+    return password.replace(" ", "") if "gmail" in (config.smtp_host or "").lower() else password
+
+
+def sender_address(config) -> str:
+    """Expéditeur : celui configuré, sinon le compte SMTP lui-même (Gmail refuse un autre expéditeur non vérifié)."""
+    if config.smtp_from and config.smtp_from != DEFAULT_FROM:
+        return config.smtp_from
+    return f"beWise <{config.smtp_user}>" if config.smtp_user else DEFAULT_FROM
+
+
+def deliver(config, message: EmailMessage) -> None:
+    """Envoie vraiment (lève une exception en cas d'échec). Port 465 : SSL direct ; sinon STARTTLS (587)."""
+    if config.smtp_port == 465:
+        smtp = smtplib.SMTP_SSL(config.smtp_host, config.smtp_port, timeout=15)
+    else:
+        smtp = smtplib.SMTP(config.smtp_host, config.smtp_port, timeout=15)
+    with smtp:
+        if config.smtp_port != 465 and config.smtp_starttls:
+            smtp.starttls()
+        if config.smtp_user:
+            smtp.login(config.smtp_user, smtp_password(config))
+        smtp.send_message(message)
+
+
+def describe_email_mode(config) -> str:
+    """Une ligne affichée au démarrage du serveur : on voit tout de suite si les emails partent vraiment."""
+    if not config.smtp_host:
+        return "Emails : mode développement (aucun SMTP_HOST) - les codes sont écrits ici, dans les logs."
+    account = config.smtp_user or "sans authentification"
+    return f"Emails : envoi réel par {config.smtp_host}:{config.smtp_port} (compte {account}, expéditeur {sender_address(config)})."
+
+
 class SmtpEmailSender:
     def __init__(self, config) -> None:
         self.config = config
 
     def send_password_reset(self, to_email: str, code: str) -> None:
-        self._send(password_reset_message(self.config.smtp_from, to_email, code))
+        self._send(password_reset_message(sender_address(self.config), to_email, code))
 
     def send_password_changed(self, to_email: str) -> None:
-        self._send(password_changed_message(self.config.smtp_from, to_email))
+        self._send(password_changed_message(sender_address(self.config), to_email))
 
     def _send(self, message: EmailMessage) -> None:
-        c = self.config
         try:
-            with smtplib.SMTP(c.smtp_host, c.smtp_port, timeout=10) as smtp:
-                if c.smtp_starttls:
-                    smtp.starttls()
-                if c.smtp_user:
-                    smtp.login(c.smtp_user, c.smtp_password or "")
-                smtp.send_message(message)
+            deliver(self.config, message)
         except (OSError, smtplib.SMTPException):
             # On ne fait pas échouer la requête : la réponse doit rester identique (on ne révèle rien), et l'erreur
-            # est visible dans les logs pour l'exploitant.
+            # est visible dans les logs pour l'exploitant. Diagnostic : python -m app.scripts.test_email
             logger.exception("Échec de l'envoi de l'email (%s)", message["Subject"])

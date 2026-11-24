@@ -1,7 +1,10 @@
 """Point d'entrée de l'API."""
+import logging
+
 from fastapi import APIRouter, FastAPI
 
 from app.core.config import settings
+from app.core.email import describe_email_mode
 from app.core.exceptions import register_exception_handlers
 from app.modules.admin.categories_router import router as admin_categories_router
 from app.modules.admin.router import router as admin_router
@@ -24,6 +27,7 @@ from app.modules.users.router import router as users_router
 
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, version=settings.app_version)
+    logging.getLogger("app").warning(describe_email_mode(settings))
     register_exception_handlers(app)
 
     app.include_router(health_router)

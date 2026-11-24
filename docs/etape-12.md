@@ -164,3 +164,14 @@ sont écrits dans les logs du serveur. Vérifié avec un serveur SMTP local de t
 
 **Tests** : 344 côté serveur (6 nouveaux : `tests/test_change_password.py`), 171 côté mobile
 (`test/change_password_test.dart`).
+
+## Ajout : envoi par Gmail facilité et diagnostic
+- `.env.example` est préréglé pour Gmail (il ne reste qu'à mettre son adresse et son **mot de passe d'application**).
+- Gmail : les espaces du mot de passe d'application (« abcd efgh ijkl mnop ») sont retirés ; si `SMTP_FROM` est vide,
+  l'expéditeur est l'adresse de `SMTP_USER` (Gmail refuse un autre expéditeur). Le port 465 (SSL) est aussi accepté.
+- Au démarrage, le serveur écrit une ligne qui dit si les emails partent vraiment :
+  `Emails : envoi réel par smtp.gmail.com:587 (compte …)` ou `Emails : mode développement …`.
+- **Diagnostic** : `docker compose exec api python -m app.scripts.test_email votre.adresse@gmail.com` envoie un email
+  de test et, en cas d'échec, explique la cause : configuration non lue (`.env` au mauvais endroit, serveur pas
+  relancé), mot de passe refusé par Gmail (il faut un mot de passe d'application), serveur injoignable (pare-feu).
+- Tests : 348 côté serveur (4 nouveaux dans `tests/test_hardening.py`).

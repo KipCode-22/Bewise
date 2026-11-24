@@ -216,3 +216,65 @@ def test_without_smtp_the_code_is_readable_in_the_logs(caplog) -> None:
     ConsoleEmailSender().send_password_reset("alice@example.com", "482915")
     assert "482915" in caplog.text and "alice@example.com" in caplog.text
     assert "Aucun serveur SMTP" in caplog.text
+
+
+# ---------- Gmail ----------
+def test_gmail_app_password_spaces_and_default_sender(monkeypatch) -> None:
+    _FakeSmtp.instances.clear()
+    monkeypatch.setattr(smtplib, "SMTP", _FakeSmtp)
+    config = _config(
+        smtp_host="smtp.gmail.com", smtp_user="moi@gmail.com", smtp_password="abcd efgh ijkl mnop",
+        smtp_from="beWise <no-reply@bewise.local>",
+    )
+    SmtpEmailSender(config).send_password_reset("alice@example.com", "123456")
+    smtp = _FakeSmtp.instances[0]
+    assert smtp.calls == ["starttls", ("login", "moi@gmail.com", "abcdefghijklmnop")]  # espaces retirés
+    assert smtp.messages[0]["From"] == "beWise <moi@gmail.com>"  # Gmail exige son propre compte comme expéditeur
+    assert "123456" in smtp.messages[0]["Subject"]
+
+
+def test_port_465_uses_ssl(monkeypatch) -> None:
+    used = []
+
+    class FakeSsl(_FakeSmtp):
+        def __init__(self, host, port, timeout):
+            super().__init__(host, port, timeout)
+            used.append("ssl")
+
+    _FakeSmtp.instances.clear()
+    monkeypatch.setattr(smtplib, "SMTP_SSL", FakeSsl)
+    SmtpEmailSender(_config(smtp_port=465)).send_password_changed("alice@example.com")
+    assert used == ["ssl"]
+    assert "starttls" not in _FakeSmtp.instances[0].calls
+
+
+def test_startup_line_says_whether_emails_really_leave() -> None:
+    from app.core.email import describe_email_mode
+
+    assert "mode développement" in describe_email_mode(_config(smtp_host=None))
+    line = describe_email_mode(_config(smtp_host="smtp.gmail.com", smtp_user="moi@gmail.com"))
+    assert "smtp.gmail.com:587" in line and "moi@gmail.com" in line
+
+
+def test_email_check_script_explains_a_gmail_refusal(monkeypatch, capsys) -> None:
+    from app.scripts import test_email as script
+
+    class Refusing(_FakeSmtp):
+        def login(self, user, password):
+            raise smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+
+    monkeypatch.setattr(smtplib, "SMTP", Refusing)
+    for key, value in dict(smtp_host="smtp.gmail.com", smtp_user="moi@gmail.com", smtp_password="mauvais").items():
+        monkeypatch.setattr(settings, key, value)
+    monkeypatch.setattr("sys.argv", ["test_email", "moi@gmail.com"])
+    assert script.main() == 1
+    out = capsys.readouterr().out
+    assert "MOT DE PASSE D'APPLICATION" in out and "apppasswords" in out
+
+    monkeypatch.setattr(smtplib, "SMTP", _FakeSmtp)
+    assert script.main() == 0
+    assert "Email de test envoyé à moi@gmail.com" in capsys.readouterr().out
+
+    monkeypatch.setattr(settings, "smtp_host", None)
+    assert script.main() == 1
+    assert "SMTP_HOST est vide" in capsys.readouterr().out
