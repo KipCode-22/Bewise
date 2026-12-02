@@ -1,0 +1,9 @@
+# Fichiers inutiles en production (tests, environnement local, caches).
+.venv
+tests
+.pytest_cache
+.ruff_cache
+**/__pycache__
+.env
+Dockerfile
+requirements-dev.txt

@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     smtp_from: str = "beWise <no-reply@bewise.local>"
     smtp_starttls: bool = True
 
+    # Hébergement (étape 14, Vercel) :
+    # - derrière le proxy de l'hébergeur, l'adresse du client est dans les en-têtes X-Real-IP / X-Forwarded-For.
+    #   À n'activer QUE derrière un proxy de confiance qui écrase ces en-têtes (Vercel le fait), sinon un client
+    #   pourrait inventer son adresse et contourner la limite par IP.
+    trust_proxy_headers: bool = False
+    # - « serverless » : une instance peut s'arrêter entre deux requêtes ; on n'y garde pas de connexions ouvertes
+    #   (le pooler de Supabase s'en charge).
+    db_serverless: bool = False
+
     # Valeurs par défaut d'un nouveau profil.
     default_currency: str = "XAF"
     default_language: str = "fr"
