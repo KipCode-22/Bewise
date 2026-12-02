@@ -126,3 +126,8 @@ variables facultatives dans `.env.example` (`ADMIN_2FA_REQUIRED`, `SMTP_*`). Pol
 Voir `docs/etape-13.md`. Migration `0012` à appliquer (`docker compose exec api alembic upgrade head`).
 Plus > Guide d'utilisation ; Administration : utilisateurs connectés maintenant ; adresse du serveur réglable sur
 l'écran de connexion (pour l'APK installé sur un téléphone).
+
+## Étape 14 : serveur en ligne (Vercel + Supabase)
+
+Voir `docs/etape-14.md` et `docs/supabase.md`. Le serveur FastAPI est déployable sur Vercel (`backend/index.py`,
+`backend/vercel.json`) avec une base Supabase. Nouvelles variables : `TRUST_PROXY_HEADERS`, `DB_SERVERLESS`.
